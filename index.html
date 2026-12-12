@@ -150,6 +150,10 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .qtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 12px}
 .qtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:6px 2px;line-height:1.15;text-align:center;border:1px solid var(--line,#ddd);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:11.5px;cursor:pointer}
 .qtabs button span{font-size:18px}.qtabs button.on{background:var(--ink,#2b2a27);color:var(--bg,#fff);border-color:transparent}
+.cloudpill{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 10px;cursor:pointer;font-size:13px;margin-right:6px;white-space:nowrap;color:inherit}
+.cloudpill.idle{border-color:#9ed3b0}.cloudpill.error{border-color:#e5a29a;color:var(--red)}.cloudpill.out{border-color:var(--accent,#e46b10);color:var(--accent,#e46b10);font-weight:600}
+.bill .ttl{text-align:center;font-weight:700;letter-spacing:.5px;margin:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0}
+.bill .gbox{border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}.bill .sign{display:flex;justify-content:space-between;gap:16px;margin-top:14px;font-size:13px}
 .tm{font-size:12px;color:var(--muted);white-space:nowrap}
 .qnew{border-top:1px dashed var(--line);padding-top:10px;margin-top:2px}
 .qitem .fg{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
@@ -164,6 +168,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 <nav class="bnav" id="bnav"></nav>
 <div id="modal"></div>
 <div id="print"></div>
+<script src="cloud.js"></script>
 <input type="file" id="photoIn" accept="image/*" style="display:none">
 
 <script>
@@ -197,6 +202,17 @@ const T = {
   margin:'Margin',updateRates:'Edit brand / rates',leaveBlank:'Fill only the sizes you sell. Sale rate = company rate − discount.',perPc:'per piece',
   per100:'per 100 ft',tinaRate:'Tina rate (₹)',tinaSize:'1 tina = ? ft',trolleySize:'1 trolley = ? ft',trolleyFt:'Ft / trolley',stockInOut:'Stock in / out',
   addStock:'Add stock (+)',removeStock:'Remove stock (−)',reason:'Reason',photo:'Photo',addPhoto:'📷 Photo',sendPhoto:'Send',download:'Download',
+  gstBill:'GST bill',plainBill:'Kachcha bill',gstDefLabel:'Default bill',gstInclLabel:'Rates on items',gstIncl:'GST included',gstExcl:'GST extra',taxable:'Taxable value',ifAny:'if any',
+  taxInvoice:'TAX INVOICE',placeSupply:'Place of supply',gstSummary:'GST summary',outward:'Sales (GST bills)',inward:'Purchases (GST bills, ITC)',hsnWise:'HSN-wise sales',kachchaSales:'Kachcha (non-GST) sales',
+  inWordsL:'Amount in words',certify:'Certified that the particulars given above are true and correct.',forShop:'For',authSign:'Authorised signatory',freightNoGst:'outside GST',
+  gstNote:'GST rates and HSN codes are defaults: check them with your CA. Freight is shown outside GST.',
+  cloudTitle:'Login & cloud backup',login:'Login',logout:'Logout',loginTitle:'Login to keep your khata safe',loginWhy:'Phone lost or broken? Log in on the new phone and everything comes back. Use the same login on PC too.',
+  email:'Email',sendCode:'Send code',codeLabel:'6-digit code from email',codeSent:'Code sent. Check your email (also spam).',changeEmail:'Change email',loginDone:'Logged in. Backup is on.',
+  loggedInAs:'Logged in as',cloudOk:'Backup up to date',cloudSyncing:'Backing up…',cloudErr:'Backup failed, will retry',cloudOffline:'No internet, will back up when online',lastSync:'Last backup',syncNow:'Back up now',
+  cloudHow:'Every entry saves on this phone first, then goes to the cloud when internet is on. Log in with the same email on another phone or PC to see the same khata.',
+  cloudNotSet:'Cloud backup is not set up in this copy of the app yet.',cloudBothTitle:'Data on this phone and in your account',
+  cloudBothBody:'This phone already has entries, and your account in the cloud also has entries. What should happen?',cloudTakeCloud:'Use the cloud data (remove this phone’s)',cloudMerge:'Keep both (merge)',
+  logoutBody:'Your data stays safe in the cloud. Should this phone keep a copy?',logoutKeep:'Keep data on this phone',logoutWipe:'Remove from this phone',
   fatafat:'Fatafat (quick entry)',newCust:'New customer',newSupp:'New supplier',orPickAbove:'already in khata? pick above',custName:'Customer name',needName:'Write the customer name for udhaar.',phoneMatch:'This number is already in khata',willAdd:'Will be added to',time:'Time',buyNow:'Buy',addMore:'+ One more item',cashBuy:'Cash (full paid)',buyUdhaar:'Udhaar / part paid',boughtAt:'Bought at (₹)',quickSale:'Quick sale',sellNow:'Sell',soldAt:'Sold at (₹)',avgCost:'Avg cost',lastBuy:'Last bought',costHint:'Cost',profitHint:'Profit',lossHint:'Loss',
   lastToCust:'Last time to this customer',cashSale:'Cash (full paid)',onUdhaar:'Udhaar / part paid',buyRateOpt:'Purchase rate (optional)',buyRateHint:'Fill if price changed, the average cost updates',
   stockNowIs:'Stock now',costAvgNote:'Profit uses the average purchase cost: old stock at old rate + new stock at new rate.',noSupplierCash:'No supplier picked: saved as cash purchase.',
@@ -232,6 +248,17 @@ const T = {
   margin:'मार्जिन',updateRates:'ब्रांड / रेट बदलें',leaveBlank:'जो साइज़ बेचते हैं सिर्फ़ वही भरें। बिक्री रेट = कंपनी रेट − छूट।',perPc:'प्रति पीस',
   per100:'प्रति 100 फीट',tinaRate:'टीना रेट (₹)',tinaSize:'1 टीना = कितना फीट',trolleySize:'1 ट्रॉली = कितना फीट',trolleyFt:'फीट / ट्रॉली',stockInOut:'स्टॉक जोड़ें / घटाएँ',
   addStock:'स्टॉक जोड़ें (+)',removeStock:'स्टॉक घटाएँ (−)',reason:'कारण',photo:'फोटो',addPhoto:'📷 फोटो',sendPhoto:'भेजें',download:'डाउनलोड',
+  gstBill:'GST बिल',plainBill:'कच्चा बिल',gstDefLabel:'डिफ़ॉल्ट बिल',gstInclLabel:'सामान के रेट में',gstIncl:'GST शामिल',gstExcl:'GST अलग से',taxable:'टैक्स योग्य राशि',ifAny:'अगर हो',
+  taxInvoice:'TAX INVOICE / कर बीजक',placeSupply:'आपूर्ति का स्थान',gstSummary:'GST सारांश',outward:'बिक्री (GST बिल)',inward:'खरीद (GST बिल, ITC)',hsnWise:'HSN के हिसाब से बिक्री',kachchaSales:'कच्ची (बिना GST) बिक्री',
+  inWordsL:'शब्दों में',certify:'प्रमाणित किया जाता है कि ऊपर दी गई जानकारी सही है।',forShop:'वास्ते',authSign:'अधिकृत हस्ताक्षर',freightNoGst:'GST से बाहर',
+  gstNote:'GST रेट और HSN कोड डिफ़ॉल्ट हैं: अपने CA से एक बार मिला लें। भाड़ा GST से बाहर दिखाया गया है।',
+  cloudTitle:'लॉगिन और क्लाउड बैकअप',login:'लॉगिन',logout:'लॉगआउट',loginTitle:'लॉगिन करें, खाता सुरक्षित रखें',loginWhy:'फोन खो गया या खराब हो गया? नए फोन में लॉगिन करते ही सब वापस। PC पर भी इसी लॉगिन से चलाएँ।',
+  email:'ईमेल',sendCode:'कोड भेजें',codeLabel:'ईमेल में आया 6 अंकों का कोड',codeSent:'कोड भेज दिया। ईमेल देखें (Spam में भी)।',changeEmail:'ईमेल बदलें',loginDone:'लॉगिन हो गया। बैकअप चालू है।',
+  loggedInAs:'लॉगिन किया हुआ',cloudOk:'बैकअप पूरा है',cloudSyncing:'बैकअप हो रहा है…',cloudErr:'बैकअप नहीं हुआ, फिर कोशिश करेगा',cloudOffline:'इंटरनेट नहीं है, आते ही बैकअप होगा',lastSync:'आखिरी बैकअप',syncNow:'अभी बैकअप करें',
+  cloudHow:'हर एंट्री पहले इसी फोन में सेव होती है, फिर इंटरनेट आते ही क्लाउड में चली जाती है। दूसरे फोन या PC में इसी ईमेल से लॉगिन करें, वही खाता दिखेगा।',
+  cloudNotSet:'इस ऐप में क्लाउड बैकअप अभी सेट नहीं है।',cloudBothTitle:'फोन में भी डेटा, खाते में भी',
+  cloudBothBody:'इस फोन में पहले से एंट्री हैं, और आपके क्लाउड खाते में भी एंट्री हैं। क्या करें?',cloudTakeCloud:'क्लाउड वाला डेटा लो (फोन वाला हटेगा)',cloudMerge:'दोनों रखो (मिला दो)',
+  logoutBody:'आपका डेटा क्लाउड में सुरक्षित है। इस फोन में भी रखना है?',logoutKeep:'इस फोन में रहने दो',logoutWipe:'इस फोन से हटा दो',
   fatafat:'फटाफट एंट्री',newCust:'नया ग्राहक',newSupp:'नया सप्लायर',orPickAbove:'पहले से खाते में है? ऊपर से चुनें',custName:'ग्राहक का नाम',needName:'उधार के लिए ग्राहक का नाम लिखें।',phoneMatch:'यह नंबर पहले से खाते में है',willAdd:'इस खाते में जुड़ेगा',time:'समय',buyNow:'खरीदो',addMore:'+ एक और सामान',cashBuy:'नकद (पूरा दिया)',buyUdhaar:'उधार / थोड़ा दिया',boughtAt:'किस रेट खरीदा (₹)',quickSale:'फटाफट बिक्री',sellNow:'बेचो',soldAt:'किस रेट बेचा (₹)',avgCost:'औसत खरीद',lastBuy:'आखिरी खरीद',costHint:'खरीद',profitHint:'मुनाफ़ा',lossHint:'घाटा',
   lastToCust:'पिछली बार इस ग्राहक को',cashSale:'नकद (पूरा मिला)',onUdhaar:'उधार / थोड़ा मिला',buyRateOpt:'खरीद रेट (अगर बदला हो)',buyRateHint:'रेट बदला हो तो भरें, औसत खरीद रेट अपने-आप बदलेगा',
   stockNowIs:'अब स्टॉक',costAvgNote:'मुनाफ़ा औसत खरीद रेट से: पुराना माल पुराने रेट पर + नया माल नए रेट पर।',noSupplierCash:'सप्लायर नहीं चुना: नकद खरीद मानकर सेव किया।',
@@ -262,7 +289,8 @@ const idb = (() => {
 })();
 const blank = () => ({v:2,settings:{shopName:'',owner:'',phone:'',address:'',gstin:'',lang:'hi',nextBill:1},products:[],parties:[],txns:[]});
 let S = blank();
-function save(){ CC = null; idb.set('kv','data',S).catch(e => alert('Save failed: '+e)); }
+function saveLocal(){ idb.set('kv','data',S).catch(e => alert('Save failed: '+e)); }
+function save(){ CC = null; saveLocal(); Cloud.schedule(); }
 function migrate(d){ d.v = 2; for(const p of d.products) p.kind ||= 'std'; return d; }
 async function boot(){
   try{ const d = await idb.get('kv','data'); if(d && d.settings) S = migrate(d);
@@ -271,6 +299,7 @@ async function boot(){
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   document.documentElement.lang = S.settings.lang;
   render();
+  Cloud.init();
 }
 const L = () => T[S.settings.lang] || T.hi;
 const t = k => L()[k] ?? T.en[k] ?? k;
@@ -357,6 +386,47 @@ function marginTxt(p){
   const m = s-b; return `<b class="${m<0?'tred':'tgreen'}">${rs(m)}</b><div class="muted">${q(Math.round(m/s*1000)/10)}%</div>`;
 }
 
+/* ======================= GST =======================
+   Default HSN and rate by category (dealer can change per item). Cement went from 28% to 18%
+   in the Sept 2025 GST changes. Each GST bill keeps the rate and HSN it was made with. */
+const GST_DEF = {cement:['2523',18], sariya:['7214',18], balu:['2505',5], gitti:['2517',5], brick:['6901',5], other:['',18]};
+const hsnOf = p => p?.hsn ?? (GST_DEF[p?.cat]||GST_DEF.other)[0];
+const gstOf = p => num(p?.gst ?? (GST_DEF[p?.cat]||GST_DEF.other)[1]);
+const stateOf = g => /^\d{2}/.test(String(g||'').trim()) ? String(g).trim().slice(0,2) : '';
+const STATES = {'01':'Jammu & Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh','05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh','10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur','15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal','20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh','24':'Gujarat','26':'Dadra & Nagar Haveli and Daman & Diu','27':'Maharashtra','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman & Nicobar','36':'Telangana','37':'Andhra Pradesh','38':'Ladakh'};
+const stateName = c => c ? `${STATES[c]||''} (${c})` : '';
+/* o = {items:[{pid, amt, gr?, hsn?}], discount, gst, incl, party} */
+function taxOf(o){
+  if(!o.gst) return null;
+  const items = o.items.filter(i=>num(i.amt)), sub = items.reduce((a,i)=>a+num(i.amt),0), disc = num(o.discount), incl = o.incl!==false;
+  const shop = stateOf(S.settings.gstin), cust = stateOf(PT(o.party)?.gstin), inter = !!(shop && cust && shop!==cust);
+  const by = {}, hsn = {};
+  for(const i of items){
+    const p = P(i.pid), r = num(i.gr ?? gstOf(p)), a = num(i.amt) - (sub ? disc*num(i.amt)/sub : 0);
+    const tx = incl ? a/(1+r/100) : a, tax = incl ? a-tx : a*r/100;
+    (by[r] ||= {taxable:0, tax:0}); by[r].taxable += tx; by[r].tax += tax;
+    const hk = (i.hsn ?? hsnOf(p)) || '—'; (hsn[hk+'|'+r] ||= {hsn:hk, r, taxable:0, tax:0}); hsn[hk+'|'+r].taxable += tx; hsn[hk+'|'+r].tax += tax;
+  }
+  const rows = Object.entries(by).map(([r,v]) => ({r:+r, taxable:r2(v.taxable), tax:r2(v.tax)})).sort((a,b)=>a.r-b.r);
+  rows.forEach(x => { if(inter){ x.igst = x.tax; x.cgst = x.sgst = 0; } else { x.cgst = r2(x.tax/2); x.sgst = r2(x.tax - x.cgst); x.igst = 0; } });
+  return {rows, hsn:Object.values(hsn), taxable:r2(rows.reduce((a,x)=>a+x.taxable,0)), tax:r2(rows.reduce((a,x)=>a+x.tax,0)), inter, incl, shop, cust};
+}
+function totalOf(o){
+  const sub = o.items.reduce((a,i)=>a+num(i.amt),0), g = taxOf(o);
+  return r2(sub + num(o.freight) - num(o.discount) + (g && !g.incl ? g.tax : 0));
+}
+function inWords(n){
+  const a = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const b = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two = k => k<20 ? a[k] : b[Math.floor(k/10)] + (k%10?' '+a[k%10]:'');
+  const three = k => (k>=100 ? a[Math.floor(k/100)]+' Hundred'+(k%100?' ':'') : '') + (k%100?two(k%100):'');
+  const w = k => { if(!k) return 'Zero'; const parts = []; const cr = Math.floor(k/1e7); k %= 1e7; const lk = Math.floor(k/1e5); k %= 1e5; const th = Math.floor(k/1e3); k %= 1e3;
+    if(cr) parts.push(w(cr)+' Crore'); if(lk) parts.push(two(lk)+' Lakh'); if(th) parts.push(two(th)+' Thousand'); if(k) parts.push(three(k)); return parts.join(' '); };
+  const rup = Math.floor(Math.abs(n)+1e-9), pai = Math.round((Math.abs(n)-rup)*100);
+  return 'Rupees ' + w(rup) + (pai ? ' and ' + two(pai) + ' Paise' : '') + ' Only';
+}
+const gstSnap = (items, on) => on ? items.map(i => { const p = P(i.pid); return {...i, gr:gstOf(p), hsn:hsnOf(p)}; }) : items;
+
 /* stock & balances are always computed from entries, so deleting an entry is always safe */
 function stockOf(pid){
   const p = P(pid); let s = num(p?.opening);
@@ -424,7 +494,7 @@ const photoURLs = {};
 async function hydratePhotos(){
   for(const img of document.querySelectorAll('img[data-ph]:not([src])')){
     const id = img.dataset.ph;
-    if(!photoURLs[id]){ const b = await idb.get('photos', id); if(!b) continue; photoURLs[id] = URL.createObjectURL(b); }
+    if(!photoURLs[id]){ const b = (await idb.get('photos', id)) || (await Cloud.fetchPhoto(id)); if(!b) continue; photoURLs[id] = URL.createObjectURL(b); }
     img.src = photoURLs[id];
   }
 }
@@ -452,11 +522,11 @@ function shell(route){
     NAV.map(([r,i]) => `<a href="#/${r}" class="${route===r||(r==='khata'&&route==='party')?'on':''}"><span>${i}</span>${r==='sale'?t('newBill'):t(r)}</a>`).join('') +
     `<div class="sp"></div><a href="#/purchase" class="${route==='purchase'?'on':''}"><span>🚚</span>${t('purchase')}</a><a href="#/expense" class="${route==='expense'?'on':''}"><span>💸</span>${t('expense')}</a>`;
   const bn = [['home','🏠',t('home')],['khata','📒',t('khata')],['sale','+',t('newBill')],['stock','📦',t('stock')],['more','☰',t('more')]];
-  const moreOn = ['daybook','reports','settings','purchase','expense','more','pay'].includes(route);
+  const moreOn = ['daybook','reports','settings','purchase','expense','more','pay','account'].includes(route);
   $('#bnav').innerHTML = bn.map(([r,i,l]) => `<a href="#/${r}" class="${r==='sale'?'bill ':''}${route===r||(r==='more'&&moreOn)||(r==='khata'&&route==='party')?'on':''}"><span class="i">${i}</span>${l}</a>`).join('');
 }
 function hdr(title, extra=''){
-  return `<div class="top"><h1 class="ellip">${title}</h1>${extra}<button class="langbtn" onclick="toggleLang()">${S.settings.lang==='hi'?'English':'हिंदी'}</button></div>`;
+  return `<div class="top"><h1 class="ellip">${title}</h1>${extra}${cloudPill()}<button class="langbtn" onclick="toggleLang()">${S.settings.lang==='hi'?'English':'हिंदी'}</button></div>`;
 }
 function toggleLang(){ S.settings.lang = S.settings.lang==='hi'?'en':'hi'; document.documentElement.lang=S.settings.lang; save(); render(); }
 function go(r){ location.hash = '#/'+r; }
@@ -464,7 +534,7 @@ function render(){
   const parts = (location.hash||'#/home').split('/');
   const route = parts[1]||'home', arg = parts[2];
   shell(route);
-  const V = {home, sale:()=>billForm('sale'), purchase:()=>billForm('purchase'), khata, party:()=>party(arg), stock, daybook, reports, settings, expense, more, pay:()=>pay(arg)};
+  const V = {home, sale:()=>billForm('sale'), purchase:()=>billForm('purchase'), khata, party:()=>party(arg), stock, daybook, reports, settings, expense, more, account, pay:()=>pay(arg)};
   $('#main').innerHTML = (V[route]||home)();
   if(route==='sale'||route==='purchase') drawItems();
   if(route==='pay') payBal();
@@ -549,7 +619,7 @@ async function delTx(id){
 /* ======================= BILL (sale / purchase) ======================= */
 let D = null;
 const emptyItem = () => ({pid:'',mode:'',dq:'',rate:'',tf:'',list:'',disc:''});
-function newDraft(type){ D = {type, date:ld(), party:'', walk:'', items:[emptyItem()], freight:'', discount:'', paid:'', mode:'cash', vehicle:'', note:'', photos:[]}; }
+function newDraft(type){ D = {type, date:ld(), party:'', walk:'', items:[emptyItem()], freight:'', discount:'', paid:'', mode:'cash', vehicle:'', note:'', photos:[], gst:!!(S.settings.gstin && S.settings.gstDef), incl:S.settings.gstIncl!==false}; }
 function billForm(type){
   if(!D || D.type!==type) newDraft(type);
   const isSale = type==='sale';
@@ -574,6 +644,7 @@ function billForm(type){
     ${!S.products.length?`<div class="hint warn" style="margin-top:8px">${t('noData')} → <a href="#/stock">${t('stock')}</a></div>`:''}
   </div>
   <div class="card">
+    ${gstToggle('D')}
     <div class="fg" style="margin-bottom:12px">
       <div class="f"><label>${t('freight')}</label><input type="number" inputmode="decimal" value="${D.freight}" oninput="D.freight=this.value;drawTotals()"></div>
       <div class="f"><label>${t('discount')} (₹)</label><input type="number" inputmode="decimal" value="${D.discount}" oninput="D.discount=this.value;drawTotals()"></div>
@@ -629,7 +700,19 @@ function lastRateTo(party, pid, mode){
   for(const x of l) for(const i of x.items) if(i.pid===pid && (i.mode||'')===(mode||i.mode||'')) return num(i.rate);
   return 0;
 }
-function draftTotal(){ return r2(D.items.reduce((a,i)=>a+calc(i).amt,0) + num(D.freight) - num(D.discount)); }
+const draftItems = () => D.items.map(i => ({...i, amt:calc(i).amt}));
+function draftTotal(){ return totalOf({...D, items:draftItems()}); }
+function gstToggle(st){
+  if(!S.settings.gstin) return '';
+  const o = st==='D' ? D : QS;
+  return `<div class="modes" style="margin-bottom:12px"><button class="${!o.gst?'on':''}" onclick="${st}.gst=false;${st==='D'?'render()':'qsDraw()'}">${t('plainBill')}</button><button class="${o.gst?'on':''}" onclick="${st}.gst=true;${st==='D'?'render()':'qsDraw()'}">🧾 ${t('gstBill')} <span class="muted" style="font-weight:400">(${o.incl?t('gstIncl'):t('gstExcl')})</span></button></div>`;
+}
+function gstLines(g){
+  if(!g) return '';
+  return `<span class="muted">${t('taxable')}</span><span class="r muted">${rs(g.taxable)}</span>` + g.rows.map(x => g.inter
+    ? `<span class="muted">IGST ${x.r}%</span><span class="r muted">${rs(x.igst)}</span>`
+    : `<span class="muted">CGST ${x.r/2}% + SGST ${x.r/2}%</span><span class="r muted">${rs(x.tax)}</span>`).join('');
+}
 function drawTotals(){
   D.items.forEach((it,i) => { const c = calc(it), el=$('#am'+i); if(el) el.textContent = rs(c.amt);
     const sh=$('#sh'+i), p=P(it.pid);
@@ -640,7 +723,7 @@ function drawTotals(){
   const tot = draftTotal(), bal = tot - num(D.paid);
   const prev = D.party ? balOf(D.party) : 0, sign = D.type==='sale'?1:-1;
   const pb = $('#pbal'); if(pb) pb.innerHTML = D.party ? `${t('prevBal')}: <b class="${prev>0?'tred':prev<0?'tgreen':''}">${rs(Math.abs(prev))}</b> ${prev>0?t('lena'):prev<0?t('dena'):''}` : '';
-  $('#tots').innerHTML = `<span>${t('total')}</span><span class="r big">${rs(tot)}</span>
+  $('#tots').innerHTML = gstLines(taxOf({...D, items:draftItems()})) + `<span>${t('total')}</span><span class="r big">${rs(tot)}</span>
     <span>${t('balance')}</span><span class="r ${bal>0?'tred':''}"><b>${rs(bal)}</b></span>
     ${D.party?`<span class="muted">${t('totalDue')}</span><span class="r muted">${rs(Math.abs(prev + sign*bal))}</span>`:''}`;
 }
@@ -655,6 +738,7 @@ function saveBill(){
   if(!D.party && paid < total - 0.5){ if(D.type==='sale') return alert(t('needParty')); paid = total; toast(t('noSupplierCash')); }
   const x = {id:uid(), ts:ts(), type:D.type, date:D.date, party:D.party, walk:D.party?'':D.walk.trim(), items,
     freight:num(D.freight), discount:num(D.discount), total, paid, mode:D.mode, vehicle:D.vehicle.trim(), note:D.note.trim(), photos:D.photos};
+  if(D.gst){ x.gst = true; x.incl = D.incl; x.items = gstSnap(items, true); }
   if(D.type==='sale'){ x.bill = S.settings.nextBill || 1; S.settings.nextBill = x.bill + 1; }
   S.txns.push(x); save(); toast(t('saved'));
   const type = D.type; newDraft(type);
@@ -669,7 +753,7 @@ let QS = null;
 const qItem = () => ({pid:'',mode:'',dq:'',rate:'',tf:'',list:'',disc:'',last:0});
 function quickSale(pid, tab){
   if(!S.products.length && (!tab || tab==='sale' || tab==='purchase')) return go('stock');
-  QS = {tab:tab||'sale', items:[qItem()], party:'', cash:true, paid:'', amount:'', mode:'cash', cat:EXPC[0], note:'', nc:{name:'',phone:'',address:''}};
+  QS = {tab:tab||'sale', items:[qItem()], party:'', cash:true, paid:'', amount:'', mode:'cash', cat:EXPC[0], note:'', nc:{name:'',phone:'',address:'',gstin:''}, gst:!!(S.settings.gstin && S.settings.gstDef), incl:S.settings.gstIncl!==false};
   if(pid) qSetItem(0, pid, true); else qsDraw(true);
 }
 const qIsTrade = () => QS.tab==='sale' || QS.tab==='purchase';
@@ -718,7 +802,8 @@ function qsDraw(focus){
         </div>
         <div class="row" style="justify-content:space-between;margin-top:4px"><div class="hint" id="qh${i}" style="flex:1"></div><b id="qa${i}"></b></div>`:''}
       </div>`; }).join('') + `<button class="btn ghost sm" onclick="QS.items.push(qItem());qsDraw(QS.items.length-1)">${t('addMore')}</button>
-      <div class="fg" style="margin-top:12px">${partySel}
+      <div style="margin-top:12px">${gstToggle('QS')}</div>
+      <div class="fg">${partySel}
         <div class="f full"><div class="modes"><button class="${QS.cash?'on':''}" onclick="QS.cash=true;qsDraw()">${sale?t('cashSale'):t('cashBuy')}</button><button class="${!QS.cash?'on':''}" onclick="QS.cash=false;qsDraw()">${sale?t('onUdhaar'):t('buyUdhaar')}</button></div></div>
         ${!QS.cash?`<div class="f"><label>${sale?t('paid'):t('paidOut')}</label><input type="number" inputmode="decimal" value="${QS.paid}" oninput="QS.paid=this.value;qsCalc()"></div>`:''}
         ${modeSel}
@@ -726,6 +811,7 @@ function qsDraw(focus){
           <div class="f full"><label>${sale?t('custName'):t('name')} *</label><input id="qnn" value="${esc(QS.nc.name)}" oninput="QS.nc.name=this.value"></div>
           <div class="f"><label>${t('phone')}</label><input id="qnp" type="tel" inputmode="numeric" maxlength="13" value="${esc(QS.nc.phone)}" oninput="QS.nc.phone=this.value;qPhone()"></div>
           <div class="f"><label>${t('address')}</label><input value="${esc(QS.nc.address)}" oninput="QS.nc.address=this.value" placeholder="${hi?'गाँव / मोहल्ला / साइट':'Village / area / site'}"></div>
+          ${QS.gst?`<div class="f full"><label>GSTIN</label><input maxlength="15" style="text-transform:uppercase" value="${esc(QS.nc.gstin)}" oninput="QS.nc.gstin=this.value" placeholder="${t('ifAny')}"></div>`:''}
           <div class="f full hint" id="qpm"></div>` : ''}
         </div>`;
   } else if(tb==='expense'){
@@ -757,8 +843,10 @@ function qsCalc(){
           + (sale ? profitHint(p,c) : (c.qty&&c.amt ? ` · ${t('avgCost')}: ${rs(avgCost(p.id)*(p.kind==='loose'?100:1))}` : ''))
           + (it.last ? `<br>${t('lastToCust')}: <b>${rs(it.last)}</b>` : '');
         h.className = 'hint' + (after<0?' warn':''); } });
+    const qo = {items:QS.items.filter(i=>P(i.pid)).map(i=>({...i, amt:calc(i).amt})), discount:0, freight:0, gst:QS.gst, incl:QS.incl, party:QS.party};
+    tot = totalOf(qo);
     const bal = QS.cash ? 0 : tot - num(QS.paid);
-    $('#qt').innerHTML = `<span>${t('total')}</span><span class="r big">${rs(tot)}</span>`
+    $('#qt').innerHTML = gstLines(taxOf(qo)) + `<span>${t('total')}</span><span class="r big">${rs(tot)}</span>`
       + (sale && tot ? `<span class="muted">${prof<0?t('lossHint'):t('profitHint')}</span><span class="r ${prof<0?'tred':'tgreen'}"><b>${rs(Math.abs(prof))}</b></span>` : '')
       + (!QS.cash ? `<span>${t('balance')}</span><span class="r tred"><b>${rs(bal)}</b></span>` : '');
     if(pb) pb.innerHTML = QS.party ? `${t('prevBal')}: <b>${rs(Math.abs(balOf(QS.party)))}</b> ${balOf(QS.party)>0?t('lena'):balOf(QS.party)<0?t('dena'):''}` : '';
@@ -791,16 +879,18 @@ function qsSave(){
     if(p.kind==='piece' && sale){ o.list = num(i.list); o.disc = num(i.disc); }
     return o; });
   if(!items.length) return alert(t('needItem'));
-  const total = r2(items.reduce((a,i)=>a+i.amt,0));
+  if(!QS.cash && !QS.party){ const m = qFindByPhone(); if(m) QS.party = m.id; }
+  const total = totalOf({items, discount:0, freight:0, gst:QS.gst, incl:QS.incl, party:QS.party});
   let paid = QS.cash ? total : num(QS.paid);
   if(!QS.cash && !QS.party){   /* new customer / supplier typed in: find by phone, else create */
     const name = QS.nc.name.trim(), m = qFindByPhone();
     if(m) QS.party = m.id;
-    else if(name){ const np = {id:uid(), type:sale?'customer':'supplier', name, phone:QS.nc.phone.trim(), address:QS.nc.address.trim(), opening:0, note:''}; S.parties.push(np); QS.party = np.id; }
+    else if(name){ const np = {id:uid(), type:sale?'customer':'supplier', name, phone:QS.nc.phone.trim(), address:QS.nc.address.trim(), gstin:(QS.nc.gstin||'').trim().toUpperCase(), opening:0, note:''}; S.parties.push(np); QS.party = np.id; }
     else if(paid < total-0.5){ if(sale){ alert(t('needName')); return $('#qnn')?.focus(); } paid = total; }
   }
   if(!QS.party && paid < total-0.5){ if(sale) return alert(t('needParty')); paid = total; }
   const x = {id:uid(), ts:ts(), type:tb, date:ld(), party:QS.party, walk:'', items, freight:0, discount:0, total, paid, mode:QS.mode, vehicle:'', note:'', photos:[]};
+  if(QS.gst){ x.gst = true; x.incl = QS.incl; x.items = gstSnap(items, true); x.total = totalOf(x); if(QS.cash) x.paid = x.total; }
   if(sale){ x.bill = S.settings.nextBill||1; S.settings.nextBill = x.bill+1; }
   S.txns.push(x); save(); closeModal();
   toast(`${t('saved')} · ` + items.map(i=>{ const p=P(i.pid); return `${p.name}: ${stockPlain(p,stockOf(p.id))}`; }).join(' · '));
@@ -809,7 +899,33 @@ function qsSave(){
 }
 
 /* printable bill, bill image, WhatsApp */
+function gstBillHTML(x){
+  const p = PT(x.party), s = S.settings, g = taxOf(x), sub = x.items.reduce((a,i)=>a+itemAmt(i),0);
+  return `<div class="bill gst"><div class="bh"><b>${esc(s.shopName||t('app'))}</b><div>${esc(s.address)}</div><div>${s.phone?'📞 '+esc(s.phone):''}</div>
+     <div><b>GSTIN ${esc(s.gstin)}</b> · ${esc(stateName(g.shop))}</div></div>
+   <div class="ttl">${t('taxInvoice')}</div>
+   <div class="row" style="justify-content:space-between"><div>${x.type==='sale'?`Invoice No. <b>${x.bill}</b>`:t('purchase')}</div><div>${t('date')}: <b>${fd(x.date)}</b>${tmOf(x)?' '+tmOf(x):''}</div></div>
+   <div class="gbox"><div class="muted">${t('billTo')}</div><b>${p?esc(p.name):esc(x.walk||t('walkin'))}</b>${p&&p.address?`<div>${esc(p.address)}</div>`:''}${p&&p.phone?`<div>📞 ${esc(p.phone)}</div>`:''}
+     ${p&&p.gstin?`<div>GSTIN <b>${esc(p.gstin)}</b></div>`:''}<div>${t('placeSupply')}: ${esc(stateName(g.cust||g.shop))}</div></div>
+   ${x.vehicle?`<div>${t('vehicle')}: ${esc(x.vehicle)}</div>`:''}
+   <table class="nw" style="margin:8px 0"><tr><th>#</th><th>${t('item')} / HSN</th><th class="r">${t('qty')}</th><th class="r">${t('rate')}${x.incl?' <span class="muted">(GST incl.)</span>':''}</th><th class="r">GST</th><th class="r">${t('amount')}</th></tr>
+   ${x.items.map((i,k)=>{const l=itemLine(i), pr=P(i.pid);return `<tr><td>${k+1}</td><td>${esc(l.name)}<div class="muted">HSN ${esc(i.hsn??hsnOf(pr))}</div></td><td class="r">${l.qtyTxt}</td><td class="r">${l.rateTxt}</td><td class="r">${q(i.gr??gstOf(pr))}%</td><td class="r">${rs(l.amt)}</td></tr>`}).join('')}</table>
+   <div class="tot"><span>${t('items')}</span><span class="r">${rs(sub)}</span>
+   ${x.discount?`<span>${t('discount')}</span><span class="r">− ${rs(x.discount)}</span>`:''}
+   <span>${t('taxable')}</span><span class="r">${rs(g.taxable)}</span>
+   ${g.rows.map(r=>g.inter?`<span>IGST @ ${q(r.r)}% <span class="muted">on ${rs(r.taxable)}</span></span><span class="r">${rs(r.igst)}</span>`
+     :`<span>CGST @ ${q(r.r/2)}% <span class="muted">on ${rs(r.taxable)}</span></span><span class="r">${rs(r.cgst)}</span><span>SGST @ ${q(r.r/2)}%</span><span class="r">${rs(r.sgst)}</span>`).join('')}
+   ${x.freight?`<span>${t('freight')} <span class="muted">(${t('freightNoGst')})</span></span><span class="r">${rs(x.freight)}</span>`:''}
+   <span><b>${t('total')}</b></span><span class="r big">${rs(x.total)}</span></div>
+   <div class="muted" style="margin:4px 0 8px"><b>${t('inWordsL')}:</b> ${inWords(x.total)}</div>
+   <div class="tot"><span>${x.type==='sale'?t('paid'):t('paidOut')} (${t(x.mode)})</span><span class="r">${rs(x.paid)}</span>
+   <span>${t('balance')}</span><span class="r"><b>${rs(x.total-x.paid)}</b></span>
+   ${p&&x.type==='sale'?`<span>${t('totalDue')}</span><span class="r"><b>${rs(balOf(p.id))}</b></span>`:''}</div>
+   ${x.note?`<div class="muted" style="margin-top:6px">${esc(x.note)}</div>`:''}
+   <div class="sign"><div class="muted">${t('certify')}</div><div style="text-align:right">${t('forShop')} ${esc(s.shopName||'')}<br><br><span class="muted">${t('authSign')}</span></div></div></div>`;
+}
 function billHTML(x){
+  if(x.gst && x.items) return gstBillHTML(x);
   const p = PT(x.party), s = S.settings, sub = x.items.reduce((a,i)=>a+itemAmt(i),0);
   return `<div class="bill"><div class="bh"><b>${esc(s.shopName||t('app'))}</b><div>${esc(s.address)}</div><div>${s.phone?'📞 '+esc(s.phone):''} ${s.gstin?' · GSTIN '+esc(s.gstin):''}</div></div>
    <div class="row" style="justify-content:space-between"><div>${x.type==='sale'?`${t('billNo')} <b>${x.bill}</b>`:t('purchase')}</div><div>${t('date')}: <b>${fd(x.date)}</b>${tmOf(x)?' '+tmOf(x):''}</div></div>
@@ -840,8 +956,10 @@ function wa(phone, text){
 function waBill(id){
   const x = S.txns.find(y=>y.id===id), p = PT(x.party), s=S.settings;
   const lines = x.items.map(i=>{const l=itemLine(i);return `• ${l.name} — ${l.qtyTxt} × ${l.rateTxt} = ${rs(l.amt)}`});
-  const txt = `*${s.shopName||t('app')}*\n${x.bill?t('billNo')+' '+x.bill+' · ':''}${fd(x.date)}\n${p?p.name:(x.walk||'')}\n\n${lines.join('\n')}` +
-    (x.freight?`\n${t('freight')}: ${rs(x.freight)}`:'') + (x.discount?`\n${t('discount')}: −${rs(x.discount)}`:'') +
+  const txt = `*${s.shopName||t('app')}*${x.gst&&s.gstin?'\nGSTIN '+s.gstin+'\n*TAX INVOICE*':''}\n${x.bill?t('billNo')+' '+x.bill+' · ':''}${fd(x.date)}\n${p?p.name:(x.walk||'')}\n\n${lines.join('\n')}` +
+    (x.discount?`\n${t('discount')}: −${rs(x.discount)}`:'') +
+    (x.gst ? (g => `\n${t('taxable')}: ${rs(g.taxable)}` + g.rows.map(r => g.inter ? `\nIGST ${q(r.r)}%: ${rs(r.igst)}` : `\nCGST ${q(r.r/2)}% + SGST ${q(r.r/2)}%: ${rs(r.tax)}`).join(''))(taxOf(x)) : '') +
+    (x.freight?`\n${t('freight')}: ${rs(x.freight)}`:'') +
     `\n\n*${t('total')}: ${rs(x.total)}*\n${t('paid')}: ${rs(x.paid)}\n${t('balance')}: ${rs(x.total-x.paid)}` + (p&&x.type==='sale'?`\n*${t('totalDue')}: ${rs(balOf(p.id))}*`:'') + `\n\n${t('thanks')}`;
   wa(p?.phone, txt);
 }
@@ -857,20 +975,25 @@ async function billBlob(x){
   txt([s.address, s.phone && '📞 '+s.phone].filter(Boolean).join('  ·  '), W/2, 82, {s:18,c:'#e7e1d6',a:'center'});
   if(s.gstin) txt('GSTIN '+s.gstin, W/2, 108, {s:16,c:'#e7e1d6',a:'center'});
   let y = s.gstin?170:152;
-  txt(x.type==='sale'?`${t('billNo')} ${x.bill}`:t('purchase'), pad, y, {b:1,s:21});
+  if(x.gst){ txt('TAX INVOICE', W/2, y-8, {b:1,s:18,a:'center',c:'#e46b10'}); y += 22; }
+  txt(x.type==='sale'?`${x.gst?'Invoice No.':t('billNo')} ${x.bill}`:t('purchase'), pad, y, {b:1,s:21});
   txt(`${t('date')}: ${fd(x.date)}`, W-pad, y, {b:1,s:21,a:'right'});
   y += 36; txt(`${t('billTo')}: ${p?p.name:(x.walk||t('walkin'))}`, pad, y, {s:21,b:1});
   if(p&&p.phone){ y += 28; txt(p.phone + (p.address?'  ·  '+p.address:''), pad, y, {s:17,c:'#6d6a64'}); }
+  if(x.gst && p && p.gstin){ y += 28; txt('GSTIN '+p.gstin, pad, y, {s:17,c:'#6d6a64'}); }
   if(x.vehicle){ y += 28; txt(`${t('vehicle')}: ${x.vehicle}`, pad, y, {s:17,c:'#6d6a64'}); }
   y += 22; g.fillStyle='#f4f2ee'; g.fillRect(pad-12, y, W-2*pad+24, 38);
   y += 26; txt(t('item'), pad, y, {b:1,s:16,c:'#6d6a64'}); txt(t('amount'), W-pad, y, {b:1,s:16,c:'#6d6a64',a:'right'}); y += 12;
   for(const i of x.items){ const l = itemLine(i);
     y += 32; txt(l.name, pad, y, {b:1,s:20}); txt(rs(l.amt), W-pad, y, {b:1,s:20,a:'right'});
-    y += 26; txt(`${l.qtyTxt}  ×  ${l.rateTxt}`, pad, y, {s:17,c:'#6d6a64'});
+    y += 26; txt(`${l.qtyTxt}  ×  ${l.rateTxt}` + (x.gst ? `  ·  HSN ${i.hsn??hsnOf(P(i.pid))}  ·  GST ${q(i.gr??gstOf(P(i.pid)))}%` : ''), pad, y, {s:17,c:'#6d6a64'});
     y += 14; g.fillStyle='#e4e0d8'; g.fillRect(pad, y, W-2*pad, 1); }
   const row = (k, val, o={}) => { y += o.b?40:34; txt(k, W*0.42, y, {s:o.b?22:19,b:o.b,c:o.c}); txt(val, W-pad, y, {s:o.b?24:19,b:o.b,c:o.c,a:'right'}); };
   y += 8;
-  if(x.freight) row(t('freight'), rs(x.freight)); if(x.discount) row(t('discount'), '− '+rs(x.discount));
+  if(x.discount) row(t('discount'), '− '+rs(x.discount));
+  const gg = x.gst ? taxOf(x) : null;
+  if(gg){ row(t('taxable'), rs(gg.taxable), {c:'#6d6a64'}); for(const r of gg.rows){ if(gg.inter) row(`IGST ${q(r.r)}%`, rs(r.igst), {c:'#6d6a64'}); else { row(`CGST ${q(r.r/2)}%`, rs(r.cgst), {c:'#6d6a64'}); row(`SGST ${q(r.r/2)}%`, rs(r.sgst), {c:'#6d6a64'}); } } }
+  if(x.freight) row(t('freight'), rs(x.freight));
   row(t('total'), rs(x.total), {b:1}); row(`${x.type==='sale'?t('paid'):t('paidOut')} (${t(x.mode)})`, rs(x.paid), {c:'#1d7f45'});
   row(t('balance'), rs(x.total-x.paid), {b:1,c:'#c0392b'});
   if(p && x.type==='sale') row(t('totalDue'), rs(balOf(p.id)), {b:1,c:'#c0392b'});
@@ -951,6 +1074,7 @@ function partyForm(type, id, fromBill){
     <div class="f"><label>${t('name')} *</label><input id="pn" value="${esc(p.name)}"></div>
     <div class="f"><label>${t('phone')}</label><input id="pp" type="tel" inputmode="numeric" value="${esc(p.phone)}"></div>
     <div class="f full"><label>${t('address')}</label><input id="pa" value="${esc(p.address)}"></div>
+    <div class="f"><label>GSTIN</label><input id="pg" maxlength="15" style="text-transform:uppercase" value="${esc(p.gstin||'')}" placeholder="${t('ifAny')}"></div>
     <div class="f"><label>${t('opening')}</label><input id="po" type="number" inputmode="decimal" value="${ob?Math.abs(ob):''}"></div>
     <div class="f"><label>&nbsp;</label><select id="pos"><option value="1" ${ob>0||(!ob&&type==='customer')?'selected':''}>${t('lena')}</option><option value="-1" ${ob<0||(!ob&&type==='supplier')?'selected':''}>${t('dena')}</option></select></div>
     <div class="f full"><label>${t('note')}</label><input id="pnote" value="${esc(p.note||'')}"></div>
@@ -960,7 +1084,7 @@ function partyForm(type, id, fromBill){
 }
 function saveParty(type,id,fromBill){
   const name = v('pn').trim(); if(!name) return $('#pn').focus();
-  const data = {name, phone:v('pp').trim(), address:v('pa').trim(), opening:num(v('po'))*num(v('pos')), type, note:v('pnote').trim()};
+  const data = {name, phone:v('pp').trim(), address:v('pa').trim(), gstin:v('pg').trim().toUpperCase(), opening:num(v('po'))*num(v('pos')), type, note:v('pnote').trim()};
   if(id) Object.assign(PT(id), data); else { data.id = uid(); S.parties.push(data); if(fromBill && D) D.party = data.id; }
   save(); closeModal(); toast(t('saved')); render();
 }
@@ -1109,6 +1233,8 @@ function productForm(id, pre={}){
     <div class="f"><label>${t('buyPrice')} (₹/${un('pc')})</label><input id="xb" type="number" inputmode="decimal" value="${blankZ(p.buy)}"></div>
     <div class="f"><label>${t('openingStock')} (${un('pc')})</label><input id="xo" type="number" inputmode="decimal" value="${blankZ(p.opening)}"></div>
     <div class="f"><label>${t('lowAt')}</label><input id="xl" type="number" inputmode="decimal" value="${blankZ(p.low)}"></div>`;
+  f += `<div class="f"><label>HSN</label><input id="xh" inputmode="numeric" value="${esc(hsnOf(p))}"></div>
+    <div class="f"><label>GST %</label><select id="xg">${[0,5,12,18,28].map(r=>`<option value="${r}" ${gstOf(p)===r?'selected':''}>${r}%</option>`).join('')}</select></div>`;
   modal(`<h2>${id?t('editItem'):(k==='kg'?t('addKg'):k==='loose'?'+ '+t(p.cat):t('addItem'))}</h2><div class="fg">${f}</div>
   ${id?`<div class="hint" style="margin-top:8px">${hi?'नया माल आए तो ± बटन से स्टॉक जोड़ें या खरीद एंट्री करें। शुरुआती स्टॉक सिर्फ़ पहली बार के लिए है।':'To add new stock use the ± button or a Purchase entry. Opening stock is only the starting count.'}</div>`:''}
   <div class="row end" style="margin-top:16px">${id?`<button class="btn ghost" style="color:var(--red);margin-right:auto" onclick="delProduct('${id}')">${t('del')}</button>`:''}
@@ -1122,6 +1248,7 @@ function saveProduct(id, k, cat){
   if(k==='kg') Object.assign(d, {cat:'sariya', unit:'kg', sell:num(v('xs')), buy:num(v('xb')), opening:num(v('xo'))*100, low:num(v('xl'))*100});
   if(k==='loose') Object.assign(d, {cat, unit:'cft', sell:num(v('xs'))/100, buy:num(v('xb'))/100, tina:num(v('xt'))||Math.round(num(v('xs'))/100), tinaCft:num(v('xtc'))||1, trolleyCft:num(v('xtr'))||100, opening:num(v('xo')), low:num(v('xl'))});
   if(k==='piece') Object.assign(d, {list:num(v('xli')), disc:num(v('xd')), buy:num(v('xb')), opening:num(v('xo')), low:num(v('xl'))});
+  d.hsn = v('xh').trim(); d.gst = num(v('xg'));
   if(id) Object.assign(P(id), d); else S.products.push({id:uid(), ...d});
   save(); closeModal(); toast(t('saved')); render();
 }
@@ -1235,21 +1362,43 @@ function reports(){
     <div class="stat ${profit<0?'red':'green'}"><div class="k">${t('profit')}</div><div class="v">${rs(profit)}</div></div>
   </div>
   <div class="card"><h3>${t('productWise')}</h3>${soldTable(sales)}<div class="hint">${t('profitNote')}</div></div>
+  ${S.settings.gstin || list.some(x=>x.gst) ? gstReport(list) : ''}
   <div class="card"><h3>${t('topUdhaar')}</h3>${topDues(15)}</div>`;
+}
+function gstReport(list){
+  const sum = type => { const by = {}, hsn = {}; let n = 0;
+    for(const x of list.filter(y=>y.type===type && y.gst && y.items)){ n++; const g = taxOf(x);
+      for(const r of g.rows){ const b = (by[r.r] ||= {taxable:0,cgst:0,sgst:0,igst:0}); b.taxable+=r.taxable; b.cgst+=r.cgst; b.sgst+=r.sgst; b.igst+=r.igst; }
+      for(const h of g.hsn){ const b = (hsn[h.hsn+'|'+h.r] ||= {hsn:h.hsn, r:h.r, taxable:0, tax:0}); b.taxable+=h.taxable; b.tax+=h.tax; } }
+    return {n, rows:Object.entries(by).sort((a,b)=>a[0]-b[0]), hsn:Object.values(hsn)}; };
+  const tbl = o => !o.rows.length ? `<div class="muted">${t('noData')}</div>` : `<table class="nw"><tr><th>GST</th><th class="r">${t('taxable')}</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th></tr>` +
+    o.rows.map(([r,b])=>`<tr><td>${q(r)}%</td><td class="r">${rs(b.taxable)}</td><td class="r">${rs(b.cgst)}</td><td class="r">${rs(b.sgst)}</td><td class="r">${rs(b.igst)}</td></tr>`).join('') +
+    (t2 => `<tr><td><b>${t('total')}</b></td>${['taxable','cgst','sgst','igst'].map(k=>`<td class="r"><b>${rs(o.rows.reduce((a,[,b])=>a+b[k],0))}</b></td>`).join('')}</tr>`)() + `</table>`;
+  const out = sum('sale'), inn = sum('purchase');
+  const kachcha = list.filter(x=>x.type==='sale' && !x.gst).reduce((a,x)=>a+num(x.total),0);
+  return `<div class="card"><h3>🧾 ${t('gstSummary')}</h3>
+    <div style="margin:4px 0 6px"><b>${t('outward')}</b> <span class="muted">(${out.n})</span></div>${tbl(out)}
+    ${out.hsn.length?`<div style="margin:12px 0 6px"><b>${t('hsnWise')}</b></div><table class="nw"><tr><th>HSN</th><th class="r">GST</th><th class="r">${t('taxable')}</th><th class="r">Tax</th></tr>${out.hsn.map(h=>`<tr><td>${esc(h.hsn)}</td><td class="r">${q(h.r)}%</td><td class="r">${rs(h.taxable)}</td><td class="r">${rs(h.tax)}</td></tr>`).join('')}</table>`:''}
+    <div style="margin:12px 0 6px"><b>${t('inward')}</b> <span class="muted">(${inn.n})</span></div>${tbl(inn)}
+    <div style="margin-top:10px">${t('kachchaSales')}: <b>${rs(kachcha)}</b></div>
+    <div class="hint" style="margin-top:8px">${t('gstNote')}</div></div>`;
 }
 
 /* ======================= MORE / SETTINGS ======================= */
 function more(){
   const it = (r,i,l) => `<div class="it" onclick="go('${r}')"><div class="av">${i}</div><div class="grow">${l}</div><span class="muted">›</span></div>`;
-  return hdr(t('more')) + `<div class="card list">${it('purchase','🚚',t('purchase'))}${it('pay/in','💰',t('payIn'))}${it('pay/out','📤',t('payOut'))}${it('expense','💸',t('expense'))}${it('daybook','📅',t('daybook'))}${it('reports','📊',t('reports'))}${it('settings','⚙️',t('settings'))}</div>`;
+  return hdr(t('more')) + `<div class="card list">${it('purchase','🚚',t('purchase'))}${it('pay/in','💰',t('payIn'))}${it('pay/out','📤',t('payOut'))}${it('expense','💸',t('expense'))}${it('daybook','📅',t('daybook'))}${it('reports','📊',t('reports'))}${it('account','☁️',t('cloudTitle'))}${it('settings','⚙️',t('settings'))}</div>`;
 }
 function settings(){
   const s = S.settings;
-  return hdr('⚙️ '+t('settings')) + `<div class="card"><h3>${t('shop')}</h3><div class="fg">
+  return hdr('⚙️ '+t('settings')) + `<div class="card list"><div class="it" onclick="go('account')"><div class="av">☁️</div><div class="grow"><b>${t('cloudTitle')}</b><div class="muted">${Cloud.user?esc(Cloud.user.email):t('loginWhy')}</div></div><span class="muted">›</span></div></div>
+  <div class="card"><h3>${t('shop')}</h3><div class="fg">
     <div class="f"><label>${t('shopName')}</label><input id="sn" value="${esc(s.shopName)}"></div>
     <div class="f"><label>${t('phone')}</label><input id="sp" value="${esc(s.phone)}"></div>
     <div class="f full"><label>${t('address')}</label><input id="sa" value="${esc(s.address)}"></div>
-    <div class="f"><label>${t('gstin')}</label><input id="sg" value="${esc(s.gstin)}"></div>
+    <div class="f"><label>${t('gstin')}</label><input id="sg" value="${esc(s.gstin)}" maxlength="15" style="text-transform:uppercase" placeholder="10ABCDE1234F1Z5"></div>
+    <div class="f"><label>${t('gstDefLabel')}</label><select id="sgd"><option value="0" ${!s.gstDef?'selected':''}>${t('plainBill')}</option><option value="1" ${s.gstDef?'selected':''}>${t('gstBill')}</option></select></div>
+    <div class="f"><label>${t('gstInclLabel')}</label><select id="sgi"><option value="1" ${s.gstIncl!==false?'selected':''}>${t('gstIncl')}</option><option value="0" ${s.gstIncl===false?'selected':''}>${t('gstExcl')}</option></select></div>
     <div class="f"><label>${t('billNo')} (next)</label><input id="sb" type="number" value="${s.nextBill||1}"></div>
     <div class="f"><label>${t('language')}</label><select id="sl"><option value="hi" ${s.lang==='hi'?'selected':''}>हिंदी</option><option value="en" ${s.lang==='en'?'selected':''}>English</option></select></div>
   </div><div class="row end" style="margin-top:14px"><button class="btn acc" onclick="saveSettings()">${t('save')}</button></div></div>
@@ -1258,7 +1407,7 @@ function settings(){
     <button class="btn ghost" onclick="loadSample()">${t('loadSample')}</button><button class="btn ghost" style="color:var(--red)" onclick="clearAll()">${t('clearAll')}</button></div></div>
   ${window._ip?`<div class="card"><button class="btn acc" onclick="_ip.prompt()">📲 ${t('install')}</button></div>`:''}`;
 }
-function saveSettings(){ Object.assign(S.settings,{shopName:v('sn').trim(),phone:v('sp').trim(),address:v('sa').trim(),gstin:v('sg').trim(),nextBill:Math.max(1,parseInt(v('sb'))||1),lang:v('sl')});
+function saveSettings(){ Object.assign(S.settings,{shopName:v('sn').trim(),phone:v('sp').trim(),address:v('sa').trim(),gstin:v('sg').trim().toUpperCase(),gstDef:v('sgd')==='1',gstIncl:v('sgi')!=='0',nextBill:Math.max(1,parseInt(v('sb'))||1),lang:v('sl')});
   document.documentElement.lang=S.settings.lang; save(); toast(t('saved')); render(); }
 const toDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 async function backup(){
