@@ -150,6 +150,8 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .qtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 12px}
 .qtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:6px 2px;line-height:1.15;text-align:center;border:1px solid var(--line,#ddd);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:11.5px;cursor:pointer}
 .qtabs button span{font-size:18px}.qtabs button.on{background:var(--ink,#2b2a27);color:var(--bg,#fff);border-color:transparent}
+.tm{font-size:12px;color:var(--muted);white-space:nowrap}
+.qnew{border-top:1px dashed var(--line);padding-top:10px;margin-top:2px}
 .qitem .fg{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
 .qitem{border:1px solid var(--line,#e3ded5);border-radius:12px;padding:10px;margin-bottom:10px}
 </style>
@@ -195,7 +197,7 @@ const T = {
   margin:'Margin',updateRates:'Edit brand / rates',leaveBlank:'Fill only the sizes you sell. Sale rate = company rate − discount.',perPc:'per piece',
   per100:'per 100 ft',tinaRate:'Tina rate (₹)',tinaSize:'1 tina = ? ft',trolleySize:'1 trolley = ? ft',trolleyFt:'Ft / trolley',stockInOut:'Stock in / out',
   addStock:'Add stock (+)',removeStock:'Remove stock (−)',reason:'Reason',photo:'Photo',addPhoto:'📷 Photo',sendPhoto:'Send',download:'Download',
-  fatafat:'Fatafat (quick entry)',buyNow:'Buy',addMore:'+ One more item',cashBuy:'Cash (full paid)',buyUdhaar:'Udhaar / part paid',boughtAt:'Bought at (₹)',quickSale:'Quick sale',sellNow:'Sell',soldAt:'Sold at (₹)',avgCost:'Avg cost',lastBuy:'Last bought',costHint:'Cost',profitHint:'Profit',lossHint:'Loss',
+  fatafat:'Fatafat (quick entry)',newCust:'New customer',newSupp:'New supplier',orPickAbove:'already in khata? pick above',custName:'Customer name',needName:'Write the customer name for udhaar.',phoneMatch:'This number is already in khata',willAdd:'Will be added to',time:'Time',buyNow:'Buy',addMore:'+ One more item',cashBuy:'Cash (full paid)',buyUdhaar:'Udhaar / part paid',boughtAt:'Bought at (₹)',quickSale:'Quick sale',sellNow:'Sell',soldAt:'Sold at (₹)',avgCost:'Avg cost',lastBuy:'Last bought',costHint:'Cost',profitHint:'Profit',lossHint:'Loss',
   lastToCust:'Last time to this customer',cashSale:'Cash (full paid)',onUdhaar:'Udhaar / part paid',buyRateOpt:'Purchase rate (optional)',buyRateHint:'Fill if price changed, the average cost updates',
   stockNowIs:'Stock now',costAvgNote:'Profit uses the average purchase cost: old stock at old rate + new stock at new rate.',noSupplierCash:'No supplier picked: saved as cash purchase.',
   billImage:'Send bill image',billText:'WhatsApp text',statement:'Send hisab',printLedger:'Print khata',photoSaved:'Photo saved',
@@ -230,7 +232,7 @@ const T = {
   margin:'मार्जिन',updateRates:'ब्रांड / रेट बदलें',leaveBlank:'जो साइज़ बेचते हैं सिर्फ़ वही भरें। बिक्री रेट = कंपनी रेट − छूट।',perPc:'प्रति पीस',
   per100:'प्रति 100 फीट',tinaRate:'टीना रेट (₹)',tinaSize:'1 टीना = कितना फीट',trolleySize:'1 ट्रॉली = कितना फीट',trolleyFt:'फीट / ट्रॉली',stockInOut:'स्टॉक जोड़ें / घटाएँ',
   addStock:'स्टॉक जोड़ें (+)',removeStock:'स्टॉक घटाएँ (−)',reason:'कारण',photo:'फोटो',addPhoto:'📷 फोटो',sendPhoto:'भेजें',download:'डाउनलोड',
-  fatafat:'फटाफट एंट्री',buyNow:'खरीदो',addMore:'+ एक और सामान',cashBuy:'नकद (पूरा दिया)',buyUdhaar:'उधार / थोड़ा दिया',boughtAt:'किस रेट खरीदा (₹)',quickSale:'फटाफट बिक्री',sellNow:'बेचो',soldAt:'किस रेट बेचा (₹)',avgCost:'औसत खरीद',lastBuy:'आखिरी खरीद',costHint:'खरीद',profitHint:'मुनाफ़ा',lossHint:'घाटा',
+  fatafat:'फटाफट एंट्री',newCust:'नया ग्राहक',newSupp:'नया सप्लायर',orPickAbove:'पहले से खाते में है? ऊपर से चुनें',custName:'ग्राहक का नाम',needName:'उधार के लिए ग्राहक का नाम लिखें।',phoneMatch:'यह नंबर पहले से खाते में है',willAdd:'इस खाते में जुड़ेगा',time:'समय',buyNow:'खरीदो',addMore:'+ एक और सामान',cashBuy:'नकद (पूरा दिया)',buyUdhaar:'उधार / थोड़ा दिया',boughtAt:'किस रेट खरीदा (₹)',quickSale:'फटाफट बिक्री',sellNow:'बेचो',soldAt:'किस रेट बेचा (₹)',avgCost:'औसत खरीद',lastBuy:'आखिरी खरीद',costHint:'खरीद',profitHint:'मुनाफ़ा',lossHint:'घाटा',
   lastToCust:'पिछली बार इस ग्राहक को',cashSale:'नकद (पूरा मिला)',onUdhaar:'उधार / थोड़ा मिला',buyRateOpt:'खरीद रेट (अगर बदला हो)',buyRateHint:'रेट बदला हो तो भरें, औसत खरीद रेट अपने-आप बदलेगा',
   stockNowIs:'अब स्टॉक',costAvgNote:'मुनाफ़ा औसत खरीद रेट से: पुराना माल पुराने रेट पर + नया माल नए रेट पर।',noSupplierCash:'सप्लायर नहीं चुना: नकद खरीद मानकर सेव किया।',
   billImage:'बिल फोटो भेजें',billText:'WhatsApp मैसेज',statement:'हिसाब भेजें',printLedger:'खाता प्रिंट',photoSaved:'फोटो सेव हो गई',
@@ -283,6 +285,8 @@ const r2 = n => Math.round(num(n)*100)/100;
 const rs = n => (num(n)<0?'−':'') + '₹' + Math.abs(r2(n)).toLocaleString('en-IN',{maximumFractionDigits:2});
 const q = n => (Math.round(num(n)*1000)/1000).toLocaleString('en-IN',{maximumFractionDigits:3});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tmOf = x => { const n = parseInt(x?.ts, 36); if(!n) return ''; const d = new Date(n); if(ld(d)!==x.date) return '';
+  return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true}); };
 const fd = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y.slice(2)}`; };
 const P = id => S.products.find(p => p.id === id);
 const PT = id => S.parties.find(p => p.id === id);
@@ -533,7 +537,7 @@ function txTable(list, showDate){
   if(!list.length) return `<div class="empty">${t('noData')}</div>`;
   return `<table><tr>${showDate?`<th>${t('date')}</th>`:''}<th></th><th>${t('party')}</th><th class="r">${t('amount')}</th><th class="r">${t('cashIn')}</th><th class="r">${t('cashOut')}</th><th></th></tr>` +
    list.map(x=>{ const amt = x.total ?? x.amount ?? 0; const i=moneyIn(x), o=moneyOut(x);
-    return `<tr>${showDate?`<td class="muted nowrap">${fd(x.date)}</td>`:''}<td class="nowrap">${txLabel(x)}${x.bill?` <span class="muted">#${x.bill}</span>`:''}</td><td>${txWho(x)}${x.photos?.length?' 📷':''}</td><td class="r">${['adjust','note'].includes(x.type)?'':rs(amt)}</td><td class="r tgreen">${i?rs(i):''}</td><td class="r tred">${o?rs(o):''}</td>
+    return `<tr>${showDate?`<td class="muted nowrap">${fd(x.date)}${tmOf(x)?`<div class="tm">${tmOf(x)}</div>`:''}</td>`:''}<td class="nowrap">${txLabel(x)}${x.bill?` <span class="muted">#${x.bill}</span>`:''}</td><td>${txWho(x)}${x.photos?.length?' 📷':''}</td><td class="r">${['adjust','note'].includes(x.type)?'':rs(amt)}</td><td class="r tgreen">${i?rs(i):''}</td><td class="r tred">${o?rs(o):''}</td>
     <td class="r nowrap">${x.items?`<button class="btn ghost sm" onclick="showBill('${x.id}')">${t('viewBill')}</button>`:''} <button class="btn ghost sm" onclick="delTx('${x.id}')" title="${t('del')}">🗑</button></td></tr>`; }).join('') + `</table>`;
 }
 async function delTx(id){
@@ -665,7 +669,7 @@ let QS = null;
 const qItem = () => ({pid:'',mode:'',dq:'',rate:'',tf:'',list:'',disc:'',last:0});
 function quickSale(pid, tab){
   if(!S.products.length && (!tab || tab==='sale' || tab==='purchase')) return go('stock');
-  QS = {tab:tab||'sale', items:[qItem()], party:'', cash:true, paid:'', amount:'', mode:'cash', cat:EXPC[0], note:''};
+  QS = {tab:tab||'sale', items:[qItem()], party:'', cash:true, paid:'', amount:'', mode:'cash', cat:EXPC[0], note:'', nc:{name:'',phone:'',address:''}};
   if(pid) qSetItem(0, pid, true); else qsDraw(true);
 }
 const qIsTrade = () => QS.tab==='sale' || QS.tab==='purchase';
@@ -717,7 +721,13 @@ function qsDraw(focus){
       <div class="fg" style="margin-top:12px">${partySel}
         <div class="f full"><div class="modes"><button class="${QS.cash?'on':''}" onclick="QS.cash=true;qsDraw()">${sale?t('cashSale'):t('cashBuy')}</button><button class="${!QS.cash?'on':''}" onclick="QS.cash=false;qsDraw()">${sale?t('onUdhaar'):t('buyUdhaar')}</button></div></div>
         ${!QS.cash?`<div class="f"><label>${sale?t('paid'):t('paidOut')}</label><input type="number" inputmode="decimal" value="${QS.paid}" oninput="QS.paid=this.value;qsCalc()"></div>`:''}
-        ${modeSel}</div>`;
+        ${modeSel}
+        ${!QS.cash && !QS.party ? `<div class="f full qnew"><b>👤 ${sale?t('newCust'):t('newSupp')}</b> <span class="muted">· ${t('orPickAbove')}</span></div>
+          <div class="f full"><label>${sale?t('custName'):t('name')} *</label><input id="qnn" value="${esc(QS.nc.name)}" oninput="QS.nc.name=this.value"></div>
+          <div class="f"><label>${t('phone')}</label><input id="qnp" type="tel" inputmode="numeric" maxlength="13" value="${esc(QS.nc.phone)}" oninput="QS.nc.phone=this.value;qPhone()"></div>
+          <div class="f"><label>${t('address')}</label><input value="${esc(QS.nc.address)}" oninput="QS.nc.address=this.value" placeholder="${hi?'गाँव / मोहल्ला / साइट':'Village / area / site'}"></div>
+          <div class="f full hint" id="qpm"></div>` : ''}
+        </div>`;
   } else if(tb==='expense'){
     body = `<div class="fg"><div class="f"><label>${t('expCat')}</label><select onchange="QS.cat=this.value">${EXPC.map(c=>`<option value="${c}" ${QS.cat===c?'selected':''}>${t(c)}</option>`).join('')}</select></div>
       <div class="f"><label>${t('amount')}</label><input id="qam" type="number" inputmode="decimal" value="${QS.amount}" oninput="QS.amount=this.value"></div>${modeSel}
@@ -758,6 +768,14 @@ function qsCalc(){
       pb.innerHTML = `${t('balance')}: <b>${rs(Math.abs(b))}</b> ${b>0?t('lena'):b<0?t('dena'):''} → <b>${rs(Math.abs(after))}</b> ${after>0.5?t('lena'):after<-0.5?t('dena'):''}`; } }
   }
 }
+const digits = s => String(s||'').replace(/\D/g,'').slice(-10);
+function qFindByPhone(){
+  const ph = digits(QS.nc.phone); if(ph.length<10) return null;
+  const type = QS.tab==='purchase' ? 'supplier' : 'customer';
+  return S.parties.find(p => p.type===type && digits(p.phone)===ph) || null;
+}
+function qPhone(){ const m = qFindByPhone(), el = $('#qpm'); if(!el) return;
+  el.innerHTML = m ? `⚠️ ${t('phoneMatch')}: <b>${esc(m.name)}</b> (${rs(Math.abs(balOf(m.id)))} ${balOf(m.id)>0?t('lena'):balOf(m.id)<0?t('dena'):''}) — ${t('willAdd')}` : ''; }
 function qsSave(){
   const tb = QS.tab, sale = tb==='sale';
   if(tb==='expense' || tb==='payin' || tb==='payout'){
@@ -775,19 +793,26 @@ function qsSave(){
   if(!items.length) return alert(t('needItem'));
   const total = r2(items.reduce((a,i)=>a+i.amt,0));
   let paid = QS.cash ? total : num(QS.paid);
+  if(!QS.cash && !QS.party){   /* new customer / supplier typed in: find by phone, else create */
+    const name = QS.nc.name.trim(), m = qFindByPhone();
+    if(m) QS.party = m.id;
+    else if(name){ const np = {id:uid(), type:sale?'customer':'supplier', name, phone:QS.nc.phone.trim(), address:QS.nc.address.trim(), opening:0, note:''}; S.parties.push(np); QS.party = np.id; }
+    else if(paid < total-0.5){ if(sale){ alert(t('needName')); return $('#qnn')?.focus(); } paid = total; }
+  }
   if(!QS.party && paid < total-0.5){ if(sale) return alert(t('needParty')); paid = total; }
   const x = {id:uid(), ts:ts(), type:tb, date:ld(), party:QS.party, walk:'', items, freight:0, discount:0, total, paid, mode:QS.mode, vehicle:'', note:'', photos:[]};
   if(sale){ x.bill = S.settings.nextBill||1; S.settings.nextBill = x.bill+1; }
   S.txns.push(x); save(); closeModal();
   toast(`${t('saved')} · ` + items.map(i=>{ const p=P(i.pid); return `${p.name}: ${stockPlain(p,stockOf(p.id))}`; }).join(' · '));
-  render(); if(sale && x.party) showBill(x.id);
+  if(x.party && !QS.cash){ go('party/'+x.party); setTimeout(()=>{ if(sale) showBill(x.id); }, 60); }
+  else { render(); if(sale && x.party) showBill(x.id); }
 }
 
 /* printable bill, bill image, WhatsApp */
 function billHTML(x){
   const p = PT(x.party), s = S.settings, sub = x.items.reduce((a,i)=>a+itemAmt(i),0);
   return `<div class="bill"><div class="bh"><b>${esc(s.shopName||t('app'))}</b><div>${esc(s.address)}</div><div>${s.phone?'📞 '+esc(s.phone):''} ${s.gstin?' · GSTIN '+esc(s.gstin):''}</div></div>
-   <div class="row" style="justify-content:space-between"><div>${x.type==='sale'?`${t('billNo')} <b>${x.bill}</b>`:t('purchase')}</div><div>${t('date')}: <b>${fd(x.date)}</b></div></div>
+   <div class="row" style="justify-content:space-between"><div>${x.type==='sale'?`${t('billNo')} <b>${x.bill}</b>`:t('purchase')}</div><div>${t('date')}: <b>${fd(x.date)}</b>${tmOf(x)?' '+tmOf(x):''}</div></div>
    <div>${t('billTo')}: <b>${p?esc(p.name):esc(x.walk||t('walkin'))}</b> ${p&&p.phone?'· '+esc(p.phone):''}</div>
    ${p&&p.address?`<div class="muted">${esc(p.address)}</div>`:''}${x.vehicle?`<div>${t('vehicle')}: ${esc(x.vehicle)}</div>`:''}
    <table class="nw" style="margin:8px 0"><tr><th>${t('item')}</th><th class="r">${t('qty')}</th><th class="r">${t('rate')}</th><th class="r">${t('amount')}</th></tr>
@@ -979,7 +1004,7 @@ function party(id){
     ${p.phone?`<a class="btn ghost" href="tel:${esc(p.phone)}">📞 ${t('call')}</a>`:''}
   </div>
   <div class="card"><h3>${t('ledger')}</h3>${rows.length||p.opening?`<table class="led"><tr><th>${t('date')}</th><th>${t('item')}</th><th class="r">${t('debit')}</th><th class="r">${t('credit')}</th><th class="r">${t('runBal')}</th><th></th></tr>
-   ${rows.map(r=>`<tr><td class="muted nowrap c1">${fd(r.x.date)}</td><td class="c2">${txLabel(r.x)}${r.x.bill?' #'+r.x.bill:''}<div class="lines">${ledgerDetail(r.x)}</div>${r.x.photos?.length?`<div class="thumbs">${thumbs(r.x.photos,null,1)}</div>`:''}</td>
+   ${rows.map(r=>`<tr><td class="muted nowrap c1">${fd(r.x.date)}${tmOf(r.x)?`<div class="tm">🕒 ${tmOf(r.x)}</div>`:''}</td><td class="c2">${txLabel(r.x)}${r.x.bill?' #'+r.x.bill:''}<div class="lines">${ledgerDetail(r.x)}</div>${r.x.photos?.length?`<div class="thumbs">${thumbs(r.x.photos,null,1)}</div>`:''}</td>
      <td class="r tred c3" data-l="${t('debit')}">${r.dr?rs(r.dr):''}</td><td class="r tgreen c4" data-l="${t('credit')}">${r.cr?rs(r.cr):''}</td><td class="r nowrap c5"><b>${rs(Math.abs(r.run))}</b> <span class="muted">${r.run>0.5?'Dr':r.run<-0.5?'Cr':''}</span></td>
      <td class="r nowrap c6">${r.x.items?`<button class="btn ghost sm" onclick="showBill('${r.x.id}')">${t('viewBill')}</button>`:''}<button class="btn ghost sm" onclick="delTx('${r.x.id}')">🗑</button></td></tr>`).join('')}
    ${p.opening?`<tr><td class="c1"></td><td class="c2">${t('opening')}</td><td class="r tred c3" data-l="${t('debit')}">${p.opening>0?rs(p.opening):''}</td><td class="r tgreen c4" data-l="${t('credit')}">${p.opening<0?rs(-p.opening):''}</td><td class="r c5"><b>${rs(Math.abs(p.opening))}</b></td><td class="c6"></td></tr>`:''}</table>`:`<div class="empty">${t('noData')}</div>`}</div>`;
@@ -993,7 +1018,7 @@ function hisabText(id){
   const p = PT(id), s = S.settings, rows = ledgerRows(id).filter(r=>r.dr||r.cr).slice(-15);
   const ls = rows.map(r => { const x = r.x;
     const what = x.items ? `${x.type==='sale'?t('billNo')+' '+x.bill:t('purchase')}: ${x.items.map(i=>{const l=itemLine(i);return `${l.name} ${l.qtyTxt}`}).join(', ')}` : txLabel(x).replace(/^\S+\s/,'');
-    return `${fd(x.date)}  ${what}${r.dr?`  +${rs(r.dr)}`:''}${r.cr?`  −${rs(r.cr)} ${t('credit')}`:''}`; });
+    return `${fd(x.date)}${tmOf(x)?' '+tmOf(x):''}  ${what}${r.dr?`  +${rs(r.dr)}`:''}${r.cr?`  −${rs(r.cr)} ${t('credit')}`:''}`; });
   const b = balOf(id);
   return `*${s.shopName||t('app')}*\n${t('hisabTitle')} — ${p.name}\n\n` + (num(p.opening)?`${t('opening')}: ${rs(Math.abs(p.opening))}\n`:'') + (ls.join('\n')||t('noEntries')) +
     `\n\n*${b>0?t('lena'):b<0?t('dena'):t('balance')}: ${rs(Math.abs(b))}*\n${t('thanks')}`;
@@ -1010,7 +1035,7 @@ function printLedger(id){
    <div><b>${t('hisabTitle')}: ${esc(p.name)}</b> ${p.phone?'· '+esc(p.phone):''} ${p.address?'· '+esc(p.address):''}</div><div class="muted">${fd(ld())}</div>
    <table class="nw" style="margin-top:8px"><tr><th>${t('date')}</th><th>${t('item')}</th><th class="r">${t('debit')}</th><th class="r">${t('credit')}</th><th class="r">${t('runBal')}</th></tr>
    ${p.opening?`<tr><td></td><td>${t('opening')}</td><td class="r">${p.opening>0?rs(p.opening):''}</td><td class="r">${p.opening<0?rs(-p.opening):''}</td><td class="r">${rs(Math.abs(p.opening))}</td></tr>`:''}
-   ${rows.filter(r=>r.dr||r.cr).map(r=>`<tr><td>${fd(r.x.date)}</td><td>${txLabel(r.x)}${r.x.bill?' #'+r.x.bill:''}<div class="lines">${ledgerDetail(r.x)}</div></td><td class="r">${r.dr?rs(r.dr):''}</td><td class="r">${r.cr?rs(r.cr):''}</td><td class="r">${rs(Math.abs(r.run))}</td></tr>`).join('')}</table>
+   ${rows.filter(r=>r.dr||r.cr).map(r=>`<tr><td>${fd(r.x.date)} ${tmOf(r.x)}</td><td>${txLabel(r.x)}${r.x.bill?' #'+r.x.bill:''}<div class="lines">${ledgerDetail(r.x)}</div></td><td class="r">${r.dr?rs(r.dr):''}</td><td class="r">${r.cr?rs(r.cr):''}</td><td class="r">${rs(Math.abs(r.run))}</td></tr>`).join('')}</table>
    <div class="tot" style="margin-top:10px"><span><b>${b>0?t('lena'):b<0?t('dena'):t('balance')}</b></span><span class="r big">${rs(Math.abs(b))}</span></div></div>`;
   window.print();
 }
