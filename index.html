@@ -190,6 +190,9 @@ const T = {
   margin:'Margin',updateRates:'Edit brand / rates',leaveBlank:'Fill only the sizes you sell. Sale rate = company rate − discount.',perPc:'per piece',
   per100:'per 100 ft',tinaRate:'Tina rate (₹)',tinaSize:'1 tina = ? ft',trolleySize:'1 trolley = ? ft',trolleyFt:'Ft / trolley',stockInOut:'Stock in / out',
   addStock:'Add stock (+)',removeStock:'Remove stock (−)',reason:'Reason',photo:'Photo',addPhoto:'📷 Photo',sendPhoto:'Send',download:'Download',
+  quickSale:'Quick sale',sellNow:'Sell',soldAt:'Sold at (₹)',avgCost:'Avg cost',lastBuy:'Last bought',costHint:'Cost',profitHint:'Profit',lossHint:'Loss',
+  lastToCust:'Last time to this customer',cashSale:'Cash (full paid)',onUdhaar:'Udhaar / part paid',buyRateOpt:'Purchase rate (optional)',buyRateHint:'Fill if price changed, the average cost updates',
+  stockNowIs:'Stock now',costAvgNote:'Profit uses the average purchase cost: old stock at old rate + new stock at new rate.',noSupplierCash:'No supplier picked: saved as cash purchase.',
   billImage:'Send bill image',billText:'WhatsApp text',statement:'Send hisab',printLedger:'Print khata',photoSaved:'Photo saved',
   profitNote:'Profit = sale − purchase rate − discount − expenses',stockQ:'Stock (qtl)',lowQ:'Alert below (qtl)',stockFt:'Stock (ft)',lowFt:'Alert below (ft)',
   brandName:'Brand name (Tata, Shyam, Jindal Panther…)',itemName:'Name',sizeRow:'Size',coRate:'Company rate / pc',buyPc:'Purchase / pc',openPc:'Opening pcs',
@@ -222,6 +225,9 @@ const T = {
   margin:'मार्जिन',updateRates:'ब्रांड / रेट बदलें',leaveBlank:'जो साइज़ बेचते हैं सिर्फ़ वही भरें। बिक्री रेट = कंपनी रेट − छूट।',perPc:'प्रति पीस',
   per100:'प्रति 100 फीट',tinaRate:'टीना रेट (₹)',tinaSize:'1 टीना = कितना फीट',trolleySize:'1 ट्रॉली = कितना फीट',trolleyFt:'फीट / ट्रॉली',stockInOut:'स्टॉक जोड़ें / घटाएँ',
   addStock:'स्टॉक जोड़ें (+)',removeStock:'स्टॉक घटाएँ (−)',reason:'कारण',photo:'फोटो',addPhoto:'📷 फोटो',sendPhoto:'भेजें',download:'डाउनलोड',
+  quickSale:'फटाफट बिक्री',sellNow:'बेचो',soldAt:'किस रेट बेचा (₹)',avgCost:'औसत खरीद',lastBuy:'आखिरी खरीद',costHint:'खरीद',profitHint:'मुनाफ़ा',lossHint:'घाटा',
+  lastToCust:'पिछली बार इस ग्राहक को',cashSale:'नकद (पूरा मिला)',onUdhaar:'उधार / थोड़ा मिला',buyRateOpt:'खरीद रेट (अगर बदला हो)',buyRateHint:'रेट बदला हो तो भरें, औसत खरीद रेट अपने-आप बदलेगा',
+  stockNowIs:'अब स्टॉक',costAvgNote:'मुनाफ़ा औसत खरीद रेट से: पुराना माल पुराने रेट पर + नया माल नए रेट पर।',noSupplierCash:'सप्लायर नहीं चुना: नकद खरीद मानकर सेव किया।',
   billImage:'बिल फोटो भेजें',billText:'WhatsApp मैसेज',statement:'हिसाब भेजें',printLedger:'खाता प्रिंट',photoSaved:'फोटो सेव हो गई',
   profitNote:'मुनाफ़ा = बिक्री − खरीद रेट − छूट − खर्चे',stockQ:'स्टॉक (क्विंटल)',lowQ:'इससे कम हो तो चेतावनी (क्विंटल)',stockFt:'स्टॉक (फीट)',lowFt:'इससे कम हो तो चेतावनी (फीट)',
   brandName:'ब्रांड का नाम (टाटा, श्याम, जिंदल पैंथर…)',itemName:'नाम',sizeRow:'साइज़',coRate:'कंपनी रेट / पीस',buyPc:'खरीद / पीस',openPc:'शुरुआती पीस',
@@ -249,7 +255,7 @@ const idb = (() => {
 })();
 const blank = () => ({v:2,settings:{shopName:'',owner:'',phone:'',address:'',gstin:'',lang:'hi',nextBill:1},products:[],parties:[],txns:[]});
 let S = blank();
-function save(){ idb.set('kv','data',S).catch(e => alert('Save failed: '+e)); }
+function save(){ CC = null; idb.set('kv','data',S).catch(e => alert('Save failed: '+e)); }
 function migrate(d){ d.v = 2; for(const p of d.products) p.kind ||= 'std'; return d; }
 async function boot(){
   try{ const d = await idb.get('kv','data'); if(d && d.settings) S = migrate(d);
@@ -300,8 +306,9 @@ function rateUnit(p, mode){
 }
 function defRate(p, mode, type){
   const sale = type!=='purchase';
-  if(p.kind==='loose'){ if(mode==='tina') return sale ? (num(p.tina)||num(p.sell)) : num(p.buy)*(num(p.tinaCft)||1); return (sale?num(p.sell):num(p.buy))*100; }
-  return sale ? sellRate(p) : num(p.buy);
+  const b = r2(lastBuy(p.id)*(p.kind==='loose'?100:1))/(p.kind==='loose'?100:1);
+  if(p.kind==='loose'){ if(mode==='tina') return sale ? (num(p.tina)||num(p.sell)) : r2(b*(num(p.tinaCft)||1)); return r2((sale?num(p.sell):b)*100); }
+  return sale ? sellRate(p) : r2(b);
 }
 function calc(it){
   const p = P(it.pid); if(!p) return {qty:0, amt:0};
@@ -324,6 +331,10 @@ function stockTxt(p, s){
   if(p.kind==='loose') return `<b>${q(s)}</b> ${un('ft')} <span class="muted">(≈${q(Math.round(s/(num(p.trolleyCft)||100)*10)/10)} ${un('trolley')})</span>`;
   return `<b>${q(s)}</b> ${un(p.unit)}`;
 }
+function costCell(p){
+  const per = p.kind==='loose' ? 100 : 1, a = avgCost(p.id)*per, l = lastBuy(p.id)*per;
+  return rs(a) + (Math.abs(a-l)>0.5 ? `<div class="muted" style="font-size:12px">${t('lastBuy')} ${rs(l)}</div>` : '');
+}
 const stockPlain = (p,s) => stockTxt(p,s).replace(/<[^>]+>/g,'');
 function rateTxt(p){
   if(p.kind==='kg') return `${rs(p.sell)}/kg`;
@@ -332,7 +343,7 @@ function rateTxt(p){
   return `${rs(p.sell)}/${un(p.unit)}`;
 }
 function marginTxt(p){
-  const per = p.kind==='loose' ? 100 : 1, s = sellRate(p)*per, b = num(p.buy)*per;
+  const per = p.kind==='loose' ? 100 : 1, s = sellRate(p)*per, b = avgCost(p.id)*per;
   if(!b || !s) return '<span class="muted">—</span>';
   const m = s-b; return `<b class="${m<0?'tred':'tgreen'}">${rs(m)}</b><div class="muted">${q(Math.round(m/s*1000)/10)}%</div>`;
 }
@@ -358,10 +369,31 @@ function balOf(pid){ const p = PT(pid); let b = num(p?.opening); for(const x of 
 function moneyIn(x){ return x.type==='sale' ? num(x.paid) : x.type==='payin' ? num(x.amount) : 0; }
 function moneyOut(x){ return x.type==='purchase' ? num(x.paid) : (x.type==='payout'||x.type==='expense') ? num(x.amount) : 0; }
 const sortedTx = () => [...S.txns].sort((a,b) => (b.date+b.ts).localeCompare(a.date+a.ts));
-function profitOf(list){   /* sale value − cost at purchase rate − bill discount − expenses */
+/* Average purchase cost, worked out from all entries in date order.
+   Opening stock is valued at the item's purchase rate; every purchase (or stock-in with a rate)
+   mixes in at its own price. Each sale is costed at the average on its date, so changing
+   prices later never rewrites old profit, and deleting an entry stays safe. */
+let CC = null;
+function costs(){
+  if(CC) return CC;
+  const st={}, av={}, lb={}, sc=new Map();
+  for(const p of S.products){ st[p.id]=num(p.opening); av[p.id]=num(p.buy); }
+  const mix = (pid, qn, uc) => { const s=Math.max(0,st[pid]); if(qn>0 && uc>0){ av[pid] = (s*av[pid] + qn*uc)/(s+qn); lb[pid]=uc; } st[pid]+=qn; };
+  for(const x of [...S.txns].sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts))){
+    if(x.type==='purchase') for(const i of x.items){ if(i.pid in st){ const qn=num(i.qty); mix(i.pid, qn, qn?itemAmt(i)/qn:0); } }
+    if(x.type==='sale') for(const i of x.items){ if(i.pid in st){ sc.set(i, av[i.pid]); st[i.pid]-=num(i.qty); } }
+    if(x.type==='adjust' && x.pid in st){ if(num(x.qty)>0 && num(x.cost)) mix(x.pid, num(x.qty), num(x.cost)); else st[x.pid]+=num(x.qty); }
+  }
+  return CC = {av, lb, sc};
+}
+const avgCost = pid => costs().av[pid] ?? num(P(pid)?.buy);
+const lastBuy = pid => costs().lb[pid] ?? num(P(pid)?.buy);
+const costOf = i => costs().sc.get(i) ?? avgCost(i.pid);
+const itemProfit = i => itemAmt(i) - num(i.qty)*costOf(i);
+function profitOf(list){   /* sale value − average purchase cost − bill discount − expenses */
   let pr = 0;
   for(const x of list){
-    if(x.type==='sale'){ for(const i of x.items){ const p=P(i.pid); pr += itemAmt(i) - num(i.qty)*num(p?.buy); } pr -= num(x.discount); }
+    if(x.type==='sale'){ for(const i of x.items) pr += itemProfit(i); pr -= num(x.discount); }
     if(x.type==='expense') pr -= num(x.amount);
   }
   return pr;
@@ -439,7 +471,7 @@ function home(){
   const coll = tx.reduce((a,x)=>a+moneyIn(x),0);
   const net = coll - tx.reduce((a,x)=>a+moneyOut(x),0);
   let lena=0, dena=0; for(const p of S.parties){ const b=balOf(p.id); if(b>0) lena+=b; else dena-=b; }
-  const val = S.products.reduce((a,p)=>a+Math.max(0,stockOf(p.id))*num(p.buy),0);
+  const val = S.products.reduce((a,p)=>a+Math.max(0,stockOf(p.id))*avgCost(p.id),0);
   const low = S.products.filter(p => num(p.low) && stockOf(p.id) <= num(p.low));
   const tp = profitOf(tx), mp = profitOf(mtx);
   const welcome = !S.settings.shopName ? `<div class="card" style="background:var(--accent-soft)"><b>${t('welcome')}</b><div class="row" style="margin-top:10px"><a class="btn acc" href="#/settings">${t('start')}</a><button class="btn ghost" onclick="loadSample()">${t('loadSample')}</button></div></div>` : '';
@@ -457,6 +489,7 @@ function home(){
     <div class="stat sm"><div class="k">${t('value')}</div><div class="v">${rs(val)}</div></div>
   </div>
   <div class="quick">
+    <button class="qb main" onclick="quickSale()"><span class="i">⚡</span>${t('quickSale')}</button>
     <button class="qb main" onclick="go('sale')"><span class="i">🧾</span>${t('newBill')}</button>
     <button class="qb" onclick="go('pay/in')"><span class="i">💰</span>${t('payIn')}</button>
     <button class="qb" onclick="go('purchase')"><span class="i">🚚</span>${t('purchase')}</button>
@@ -472,7 +505,7 @@ function home(){
 }
 function soldTable(sales){
   const by = {};
-  for(const x of sales) for(const i of x.items){ const p=P(i.pid); const k=i.pid; by[k] ||= {qty:0,amt:0,pr:0}; by[k].qty+=num(i.qty); by[k].amt+=itemAmt(i); by[k].pr+=itemAmt(i)-num(i.qty)*num(p?.buy); }
+  for(const x of sales) for(const i of x.items){ const p=P(i.pid); const k=i.pid; by[k] ||= {qty:0,amt:0,pr:0}; by[k].qty+=num(i.qty); by[k].amt+=itemAmt(i); by[k].pr+=itemProfit(i); }
   const rows = Object.entries(by).sort((a,b)=>b[1].amt-a[1].amt);
   if(!rows.length) return `<div class="muted">${t('noData')}</div>`;
   return `<table class="nw"><tr><th>${t('item')}</th><th class="r">${t('qty')}</th><th class="r">${t('amount')}</th><th class="r">${t('profit')}</th></tr>` +
@@ -570,16 +603,30 @@ function pickItem(i,pid){
   const p = P(pid), it = D.items[i]; it.pid = pid; if(!p){ drawItems(); return; }
   it.mode = modesOf(p)[0].k; it.tf = String(num(p.trolleyCft)||100);
   it.list = p.kind==='piece' ? String(num(p.list)) : ''; it.disc = p.kind==='piece' ? String(num(p.disc)) : '';
-  it.rate = String(defRate(p, it.mode, D.type)||''); drawItems();
+  it.rate = String(defRate(p, it.mode, D.type)||'');
+  it.last = D.type==='sale' ? lastRateTo(D.party, pid, it.mode) : 0; if(it.last) it.rate = String(it.last);
+  drawItems();
 }
-function setMode(i,m){ const it=D.items[i], p=P(it.pid); it.mode=m; it.rate=String(defRate(p,m,D.type)||''); drawItems(); }
+function setMode(i,m){ const it=D.items[i], p=P(it.pid); it.mode=m; it.rate=String(defRate(p,m,D.type)||''); it.last = D.type==='sale' ? lastRateTo(D.party, it.pid, m) : 0; if(it.last) it.rate=String(it.last); drawItems(); }
 function pieceRate(i){ const it=D.items[i]; it.rate = String(r2(num(it.list)*(1-num(it.disc)/100))); $('#rt'+i).value = it.rate; drawTotals(); }
+function profitHint(p, c){
+  if(!c.qty || !c.amt) return '';
+  const pr = c.amt - c.qty*avgCost(p.id);
+  return ` · <span class="${pr<0?'tred':'tgreen'}">${pr<0?t('lossHint'):t('profitHint')} <b>${rs(Math.abs(pr))}</b></span>`;
+}
+function lastRateTo(party, pid, mode){
+  if(!party) return 0;
+  const l = S.txns.filter(x=>x.type==='sale'&&x.party===party).sort((a,b)=>(b.date+b.ts).localeCompare(a.date+a.ts));
+  for(const x of l) for(const i of x.items) if(i.pid===pid && (i.mode||'')===(mode||i.mode||'')) return num(i.rate);
+  return 0;
+}
 function draftTotal(){ return r2(D.items.reduce((a,i)=>a+calc(i).amt,0) + num(D.freight) - num(D.discount)); }
 function drawTotals(){
   D.items.forEach((it,i) => { const c = calc(it), el=$('#am'+i); if(el) el.textContent = rs(c.amt);
     const sh=$('#sh'+i), p=P(it.pid);
     if(sh&&p){ const now = stockOf(p.id), left = now + (D.type==='sale'?-1:1)*c.qty;
-      sh.innerHTML = `${t('inStock')}: ${stockPlain(p,now)} → ${stockPlain(p,left)}` + (p.kind==='kg'&&c.qty?` · ${q(c.qty)} kg`:'') + (p.kind==='loose'&&c.qty&&it.mode!=='ft'?` · ${q(c.qty)} ${un('ft')}`:'');
+      sh.innerHTML = `${t('inStock')}: ${stockPlain(p,now)} → ${stockPlain(p,left)}` + (p.kind==='kg'&&c.qty?` · ${q(c.qty)} kg`:'') + (p.kind==='loose'&&c.qty&&it.mode!=='ft'?` · ${q(c.qty)} ${un('ft')}`:'')
+        + (D.type==='sale' ? profitHint(p, c) : '') + (it.last ? `<br>${t('lastToCust')}: <b>${rs(it.last)}</b>` : '');
       sh.className='hint'+(left<0?' warn':''); } });
   const tot = draftTotal(), bal = tot - num(D.paid);
   const prev = D.party ? balOf(D.party) : 0, sign = D.type==='sale'?1:-1;
@@ -595,14 +642,69 @@ function saveBill(){
     if(p.kind==='piece' && D.type==='sale'){ o.list=num(i.list); o.disc=num(i.disc); }
     return o; });
   if(!items.length) return alert(t('needItem'));
-  const total = draftTotal(), paid = num(D.paid);
-  if(!D.party && paid < total - 0.5) return alert(D.type==='sale'?t('needParty'):t('supplierPick'));
+  const total = draftTotal(); let paid = num(D.paid);
+  if(!D.party && paid < total - 0.5){ if(D.type==='sale') return alert(t('needParty')); paid = total; toast(t('noSupplierCash')); }
   const x = {id:uid(), ts:ts(), type:D.type, date:D.date, party:D.party, walk:D.party?'':D.walk.trim(), items,
     freight:num(D.freight), discount:num(D.discount), total, paid, mode:D.mode, vehicle:D.vehicle.trim(), note:D.note.trim(), photos:D.photos};
   if(D.type==='sale'){ x.bill = S.settings.nextBill || 1; S.settings.nextBill = x.bill + 1; }
   S.txns.push(x); save(); toast(t('saved'));
   const type = D.type; newDraft(type);
-  if(type==='sale'){ render(); showBill(x.id); } else go('home');
+  if(type==='sale'){ render(); showBill(x.id); }
+  else { go('stock'); setTimeout(()=>toast(x.items.map(i=>{const p=P(i.pid); return p?`${p.name}: ${stockPlain(p,stockOf(p.id))}`:''}).join(' · ')), 1900); }
+}
+
+/* ======================= QUICK SALE =======================
+   One item, any price. For the counter: pick item, how much, at what rate, cash or udhaar. */
+let QS = null;
+function quickSale(pid){
+  if(!S.products.length) return go('stock');
+  QS = {pid:pid||QS?.pid||S.products[0].id, mode:'', dq:'', rate:'', tf:'', party:'', walk:'', cash:true, paid:''};
+  qsPick(QS.pid, true);
+}
+function qsPick(pid, first){
+  const p = P(pid); QS.pid = pid; QS.mode = modesOf(p)[0].k; QS.tf = String(num(p.trolleyCft)||100);
+  QS.rate = String(defRate(p, QS.mode, 'sale')||''); qsLast(); qsDraw(first);
+}
+function qsLast(){ QS.last = lastRateTo(QS.party, QS.pid, QS.mode); if(QS.last) QS.rate = String(QS.last); }
+function qsDraw(first){
+  const p = P(QS.pid), ms = modesOf(p), hi = S.settings.lang==='hi';
+  const opts = CATS.map(c => { const ps = S.products.filter(x=>x.cat===c); if(!ps.length) return '';
+    return `<optgroup label="${t(c)}">${ps.map(x=>`<option value="${x.id}" ${x.id===QS.pid?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`; }).join('');
+  const cust = S.parties.filter(x=>x.type==='customer').sort((a,b)=>a.name.localeCompare(b.name));
+  modal(`<h2>⚡ ${t('quickSale')}</h2>
+   <div class="fg">
+    <div class="f full"><label>${t('item')}</label><select onchange="qsPick(this.value)">${opts}</select></div>
+    ${ms.length>1?`<div class="f full"><label>${hi?'कैसे बेचा':'Sold by'}</label><div class="modes">${ms.map(m=>`<button class="${QS.mode===m.k?'on':''}" onclick="QS.mode='${m.k}';QS.rate=String(defRate(P(QS.pid),'${m.k}','sale')||'');qsLast();qsDraw()">${un(m.k)}</button>`).join('')}</div></div>`:''}
+    <div class="f"><label>${t('qty')} (${un(QS.mode)})</label><input id="qq" type="number" inputmode="decimal" value="${QS.dq}" oninput="QS.dq=this.value;qsCalc()"></div>
+    ${QS.mode==='trolley'?`<div class="f"><label>${t('trolleyFt')}</label><input type="number" inputmode="decimal" value="${QS.tf}" oninput="QS.tf=this.value;qsCalc()"></div>`:''}
+    <div class="f"><label>${t('soldAt')} /${rateUnit(p,QS.mode)}</label><input id="qr" type="number" inputmode="decimal" value="${QS.rate}" oninput="QS.rate=this.value;qsCalc()"></div>
+    <div class="f full"><label>${t('customer')}</label><div class="row" style="flex-wrap:nowrap"><select onchange="QS.party=this.value;qsLast();qsDraw()"><option value="">— ${t('walkin')} —</option>${cust.map(x=>`<option value="${x.id}" ${QS.party===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+    <div class="f full"><div class="modes"><button class="${QS.cash?'on':''}" onclick="QS.cash=true;qsDraw()">${t('cashSale')}</button><button class="${!QS.cash?'on':''}" onclick="QS.cash=false;qsDraw()">${t('onUdhaar')}</button></div></div>
+    ${!QS.cash?`<div class="f"><label>${t('paid')}</label><input type="number" inputmode="decimal" value="${QS.paid}" oninput="QS.paid=this.value;qsCalc()"></div>`:''}
+   </div>
+   <div class="hint" id="qh" style="margin-top:8px"></div>
+   <div class="tot" id="qt" style="margin-top:10px"></div>
+   <div class="row end" style="margin-top:14px"><button class="btn ghost" onclick="closeModal()">${t('cancel')}</button><button class="btn acc" onclick="qsSave()">${t('save')}</button></div>`);
+  qsCalc(); if(first) setTimeout(()=>$('#qq')?.focus(),50);
+}
+function qsCalc(){
+  const p = P(QS.pid), c = calc(QS), now = stockOf(p.id);
+  $('#qh').innerHTML = `${t('inStock')}: ${stockPlain(p,now)} → ${stockPlain(p,now-c.qty)} · ${t('costHint')} ${rs(avgCost(p.id)*(p.kind==='loose'?100:1))}/${p.kind==='loose'?'100 '+un('ft'):un(p.unit)}`
+    + profitHint(p, c) + (QS.last?`<br>${t('lastToCust')}: <b>${rs(QS.last)}</b>`:'');
+  $('#qh').className = 'hint' + (now-c.qty<0?' warn':'');
+  const bal = QS.cash ? 0 : c.amt - num(QS.paid);
+  $('#qt').innerHTML = `<span>${t('total')}</span><span class="r big">${rs(c.amt)}</span>` + (!QS.cash?`<span>${t('balance')}</span><span class="r tred"><b>${rs(bal)}</b></span>`:'');
+}
+function qsSave(){
+  const p = P(QS.pid), c = calc(QS);
+  if(!num(QS.dq) || !c.amt) return alert(t('needItem'));
+  const paid = QS.cash ? c.amt : num(QS.paid);
+  if(!QS.party && paid < c.amt - 0.5) return alert(t('needParty'));
+  const it = {pid:p.id, mode:QS.mode, dq:num(QS.dq), rate:num(QS.rate), qty:c.qty, amt:c.amt};
+  if(QS.mode==='trolley') it.tf = num(QS.tf)||100;
+  const x = {id:uid(), ts:ts(), type:'sale', date:ld(), party:QS.party, walk:'', items:[it], freight:0, discount:0, total:c.amt, paid, mode:'cash', vehicle:'', note:'', photos:[], bill:S.settings.nextBill||1};
+  S.settings.nextBill = x.bill + 1; S.txns.push(x); save(); closeModal();
+  toast(`${t('saved')} · ${p.name}: ${t('stockNowIs')} ${stockPlain(p, stockOf(p.id))}`); render();
 }
 
 /* printable bill, bill image, WhatsApp */
@@ -840,12 +942,13 @@ function printLedger(id){
 /* ======================= STOCK ======================= */
 let SC = 'all';
 function stock(){
-  const val = S.products.reduce((a,p)=>a+Math.max(0,stockOf(p.id))*num(p.buy),0);
+  const val = S.products.reduce((a,p)=>a+Math.max(0,stockOf(p.id))*avgCost(p.id),0);
   const cats = SC==='all' ? CATS.filter(c=>S.products.some(p=>p.cat===c)) : [SC];
   return hdr('📦 '+t('stock')) + `
   <div class="tabs"><button class="tab ${SC==='all'?'on':''}" onclick="SC='all';render()">${t('all')}</button>${CATS.map(c=>`<button class="tab ${SC===c?'on':''}" onclick="SC='${c}';render()">${t(c)}</button>`).join('')}</div>
-  <div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="muted">${t('value')}: <b>${rs(val)}</b> <span class="muted">(${t('buyPrice')})</span></span>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="muted">${t('value')}: <b>${rs(val)}</b> <span class="muted">(${t('avgCost')})</span></span>
    ${!S.products.length?`<button class="btn acc" onclick="addPresets()">${t('presets')}</button>`:''}</div>
+  <div class="hint" style="margin:-4px 0 12px">${t('costAvgNote')}</div>
   ${SC==='all'?`<div class="row" style="margin-bottom:14px">${CATS.map(c=>addBtns(c)).join('')}</div>`:''}
   ${cats.map(c=>catCard(c)).join('') || `<div class="card empty">${t('noData')}</div>`}`;
 }
@@ -856,6 +959,7 @@ function addBtns(c){
   if(c==='brick') return `<button class="btn ghost sm" onclick="productForm(null,{cat:'brick',kind:'std',unit:'k'})">+ ${t('brick')}</button>`;
   return `<button class="btn ghost sm" onclick="productForm(null,{cat:'other',kind:'std',unit:'pc'})">+ ${t('other')}</button>`;
 }
+const sellBtn = p => `<div><button class="btn acc sm" style="margin-top:4px" onclick="quickSale('${p.id}')">⚡ ${t('sellNow')}</button></div>`;
 const actBtns = p => `<button class="btn ghost sm" title="${t('stockInOut')}" onclick="adjustForm('${p.id}')">±</button> <button class="btn ghost sm" onclick="productForm('${p.id}')">✏️</button>`;
 function catCard(c){
   const ps = S.products.filter(p=>p.cat===c);
@@ -864,8 +968,8 @@ function catCard(c){
     const brands = [...new Set(ps.filter(p=>p.kind==='piece').map(p=>p.brand))];
     body += brands.map(br => { const bp = ps.filter(p=>p.kind==='piece'&&p.brand===br).sort((a,b)=>a.size-b.size);
       return `<div class="brandbox"><div class="chead"><h3>🔩 ${esc(br)} <span class="pill acc">${t('discPct')} ${q(bp[0]?.disc)}%</span></h3><button class="btn ghost sm" onclick="brandForm('${esc(br).replace(/'/g,'&#39;')}')">✏️ ${t('updateRates')}</button></div>
-      <table><tr><th>${t('size')}</th><th class="r">${t('inStock')}</th><th class="r">${t('listRate')}</th><th class="r">${t('saleRate')}</th><th class="r">${t('buyPrice')}</th><th class="r">${t('margin')}</th><th></th></tr>
-      ${bp.map(p=>{const s=stockOf(p.id);return `<tr><td><b>${q(p.size)} mm</b></td><td class="r ${num(p.low)&&s<=num(p.low)?'tred':''}">${stockTxt(p,s)}</td><td class="r muted">${rs(p.list)}</td><td class="r"><b>${rs(sellRate(p))}</b>${num(p.disc)!==num(bp[0]?.disc)?`<div class="muted">−${q(p.disc)}%</div>`:''}</td><td class="r muted">${rs(p.buy)}</td><td class="r">${marginTxt(p)}</td><td class="r nowrap">${actBtns(p)}</td></tr>`}).join('')}</table></div>`; }).join('');
+      <table><tr><th>${t('size')}</th><th class="r">${t('inStock')}</th><th class="r">${t('listRate')}</th><th class="r">${t('saleRate')}</th><th class="r">${t('avgCost')}</th><th class="r">${t('margin')}</th><th></th></tr>
+      ${bp.map(p=>{const s=stockOf(p.id);return `<tr><td><b>${q(p.size)} mm</b>${sellBtn(p)}</td><td class="r ${num(p.low)&&s<=num(p.low)?'tred':''}">${stockTxt(p,s)}</td><td class="r muted">${rs(p.list)}</td><td class="r"><b>${rs(sellRate(p))}</b>${num(p.disc)!==num(bp[0]?.disc)?`<div class="muted">−${q(p.disc)}%</div>`:''}</td><td class="r muted">${costCell(p)}</td><td class="r">${marginTxt(p)}</td><td class="r nowrap">${actBtns(p)}</td></tr>`}).join('')}</table></div>`; }).join('');
     if(brands.length) body = `<div class="muted" style="margin-bottom:6px">${t('pcSariya')}</div>` + body;
     const kg = ps.filter(p=>p.kind==='kg');
     if(kg.length) body += `<div class="muted" style="margin:6px 0">${t('kgSariya')}</div>` + prodTable(kg);
@@ -874,9 +978,9 @@ function catCard(c){
   return `<div class="card"><div class="chead"><h3>${t(c)}</h3>${SC!=='all'?addBtns(c):''}</div>${ps.length?body:`<div class="empty">${t('noData')}</div>`}</div>`;
 }
 function prodTable(ps){
-  return `<table><tr><th>${t('item')}</th><th class="r">${t('inStock')}</th><th class="r">${t('saleRate')}</th><th class="r">${t('buyPrice')}</th><th class="r">${t('margin')}</th><th></th></tr>
+  return `<table><tr><th>${t('item')}</th><th class="r">${t('inStock')}</th><th class="r">${t('saleRate')}</th><th class="r">${t('avgCost')}</th><th class="r">${t('margin')}</th><th></th></tr>
   ${ps.map(p=>{const s=stockOf(p.id); const per=p.kind==='loose'?100:1;
-    return `<tr><td><b>${esc(p.name)}</b></td><td class="r ${num(p.low)&&s<=num(p.low)?'tred':''}">${stockTxt(p,s)}</td><td class="r">${rateTxt(p)}</td><td class="r muted">${rs(num(p.buy)*per)}</td><td class="r">${marginTxt(p)}</td><td class="r nowrap">${actBtns(p)}</td></tr>`}).join('')}</table>`;
+    return `<tr><td><b>${esc(p.name)}</b>${sellBtn(p)}</td><td class="r ${num(p.low)&&s<=num(p.low)?'tred':''}">${stockTxt(p,s)}</td><td class="r">${rateTxt(p)}</td><td class="r muted">${costCell(p)}</td><td class="r">${marginTxt(p)}</td><td class="r nowrap">${actBtns(p)}</td></tr>`}).join('')}</table>`;
 }
 function productForm(id, pre={}){
   const p = id ? P(id) : {name:'', cat:pre.cat||'cement', kind:pre.kind||'std', unit:pre.unit||'bag', sell:'', buy:'', opening:'', low:'', tina:'', tinaCft:1, trolleyCft:100, list:'', disc:10, brand:'', size:''};
@@ -957,18 +1061,21 @@ function delProduct(id){ if(S.txns.some(x=>x.pid===id||(x.items||[]).some(i=>i.p
 function adjustForm(id){
   const p = P(id), ms = modesOf(p).filter(m=>!m.each);
   modal(`<h2>${t('stockInOut')} · ${esc(p.name)}</h2><div class="muted" style="margin-bottom:10px">${t('inStock')}: ${stockTxt(p,stockOf(id))}</div>
-  <div class="fg"><div class="f"><label>&nbsp;</label><select id="as"><option value="1">${t('addStock')}</option><option value="-1">${t('removeStock')}</option></select></div>
+  <div class="fg"><div class="f"><label>&nbsp;</label><select id="as" onchange="$('#abw').style.display=this.value==='1'?'':'none'"><option value="1">${t('addStock')}</option><option value="-1">${t('removeStock')}</option></select></div>
   <div class="f"><label>${t('qty')}</label><input id="aq" type="number" inputmode="decimal"></div>
   ${ms.length>1?`<div class="f"><label>${t('unit')}</label><select id="au">${ms.map(m=>`<option value="${m.k}">${un(m.k)}</option>`).join('')}</select></div>`:''}
+  <div class="f" id="abw"><label>${t('buyRateOpt')} (₹/${rateUnit(p, ms[0].k)})</label><input id="ab" type="number" inputmode="decimal" placeholder="${r2(lastBuy(id)*(p.kind==='loose'?100:1))}"><div class="hint">${t('buyRateHint')}</div></div>
   <div class="f full"><label>${t('reason')}</label><input id="ar" placeholder="${S.settings.lang==='hi'?'नया माल / टूटा / गीला / गिनती में फर्क':'New stock / damaged / count mismatch'}"></div></div>
   <div class="row end" style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">${t('cancel')}</button><button class="btn acc" onclick="saveAdjust('${id}')">${t('save')}</button></div>`);
-  setTimeout(()=>$('#aq').focus(),50);
+  setTimeout(()=>$('#aq')?.focus(),50);
 }
 function saveAdjust(id){
   const p = P(id), qn = num(v('aq')); if(!qn) return;
   const mk = v('au') || modesOf(p)[0].k, m = modesOf(p).find(x=>x.k===mk);
   const f = mk==='trolley' ? (num(p.trolleyCft)||100) : m.f;
-  S.txns.push({id:uid(), ts:ts(), type:'adjust', pid:id, qty:qn*f*num(v('as')), date:ld(), note:v('ar').trim()});
+  const x = {id:uid(), ts:ts(), type:'adjust', pid:id, qty:qn*f*num(v('as')), date:ld(), note:v('ar').trim()};
+  if(x.qty>0 && num(v('ab'))) x.cost = num(v('ab'))/(p.kind==='loose'?100:1);
+  S.txns.push(x);
   save(); closeModal(); toast(t('saved')); render();
 }
 function addPresets(silent){
