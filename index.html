@@ -147,6 +147,11 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
   #print,#print *{visibility:visible}
   #print{display:block;position:absolute;left:0;top:0;width:100%;padding:10px}
 }
+.qtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 12px}
+.qtabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:6px 2px;line-height:1.15;text-align:center;border:1px solid var(--line,#ddd);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:11.5px;cursor:pointer}
+.qtabs button span{font-size:18px}.qtabs button.on{background:var(--ink,#2b2a27);color:var(--bg,#fff);border-color:transparent}
+.qitem .fg{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+.qitem{border:1px solid var(--line,#e3ded5);border-radius:12px;padding:10px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -190,7 +195,7 @@ const T = {
   margin:'Margin',updateRates:'Edit brand / rates',leaveBlank:'Fill only the sizes you sell. Sale rate = company rate − discount.',perPc:'per piece',
   per100:'per 100 ft',tinaRate:'Tina rate (₹)',tinaSize:'1 tina = ? ft',trolleySize:'1 trolley = ? ft',trolleyFt:'Ft / trolley',stockInOut:'Stock in / out',
   addStock:'Add stock (+)',removeStock:'Remove stock (−)',reason:'Reason',photo:'Photo',addPhoto:'📷 Photo',sendPhoto:'Send',download:'Download',
-  quickSale:'Quick sale',sellNow:'Sell',soldAt:'Sold at (₹)',avgCost:'Avg cost',lastBuy:'Last bought',costHint:'Cost',profitHint:'Profit',lossHint:'Loss',
+  fatafat:'Fatafat (quick entry)',buyNow:'Buy',addMore:'+ One more item',cashBuy:'Cash (full paid)',buyUdhaar:'Udhaar / part paid',boughtAt:'Bought at (₹)',quickSale:'Quick sale',sellNow:'Sell',soldAt:'Sold at (₹)',avgCost:'Avg cost',lastBuy:'Last bought',costHint:'Cost',profitHint:'Profit',lossHint:'Loss',
   lastToCust:'Last time to this customer',cashSale:'Cash (full paid)',onUdhaar:'Udhaar / part paid',buyRateOpt:'Purchase rate (optional)',buyRateHint:'Fill if price changed, the average cost updates',
   stockNowIs:'Stock now',costAvgNote:'Profit uses the average purchase cost: old stock at old rate + new stock at new rate.',noSupplierCash:'No supplier picked: saved as cash purchase.',
   billImage:'Send bill image',billText:'WhatsApp text',statement:'Send hisab',printLedger:'Print khata',photoSaved:'Photo saved',
@@ -225,7 +230,7 @@ const T = {
   margin:'मार्जिन',updateRates:'ब्रांड / रेट बदलें',leaveBlank:'जो साइज़ बेचते हैं सिर्फ़ वही भरें। बिक्री रेट = कंपनी रेट − छूट।',perPc:'प्रति पीस',
   per100:'प्रति 100 फीट',tinaRate:'टीना रेट (₹)',tinaSize:'1 टीना = कितना फीट',trolleySize:'1 ट्रॉली = कितना फीट',trolleyFt:'फीट / ट्रॉली',stockInOut:'स्टॉक जोड़ें / घटाएँ',
   addStock:'स्टॉक जोड़ें (+)',removeStock:'स्टॉक घटाएँ (−)',reason:'कारण',photo:'फोटो',addPhoto:'📷 फोटो',sendPhoto:'भेजें',download:'डाउनलोड',
-  quickSale:'फटाफट बिक्री',sellNow:'बेचो',soldAt:'किस रेट बेचा (₹)',avgCost:'औसत खरीद',lastBuy:'आखिरी खरीद',costHint:'खरीद',profitHint:'मुनाफ़ा',lossHint:'घाटा',
+  fatafat:'फटाफट एंट्री',buyNow:'खरीदो',addMore:'+ एक और सामान',cashBuy:'नकद (पूरा दिया)',buyUdhaar:'उधार / थोड़ा दिया',boughtAt:'किस रेट खरीदा (₹)',quickSale:'फटाफट बिक्री',sellNow:'बेचो',soldAt:'किस रेट बेचा (₹)',avgCost:'औसत खरीद',lastBuy:'आखिरी खरीद',costHint:'खरीद',profitHint:'मुनाफ़ा',lossHint:'घाटा',
   lastToCust:'पिछली बार इस ग्राहक को',cashSale:'नकद (पूरा मिला)',onUdhaar:'उधार / थोड़ा मिला',buyRateOpt:'खरीद रेट (अगर बदला हो)',buyRateHint:'रेट बदला हो तो भरें, औसत खरीद रेट अपने-आप बदलेगा',
   stockNowIs:'अब स्टॉक',costAvgNote:'मुनाफ़ा औसत खरीद रेट से: पुराना माल पुराने रेट पर + नया माल नए रेट पर।',noSupplierCash:'सप्लायर नहीं चुना: नकद खरीद मानकर सेव किया।',
   billImage:'बिल फोटो भेजें',billText:'WhatsApp मैसेज',statement:'हिसाब भेजें',printLedger:'खाता प्रिंट',photoSaved:'फोटो सेव हो गई',
@@ -491,10 +496,10 @@ function home(){
   <div class="quick">
     <button class="qb main" onclick="quickSale()"><span class="i">⚡</span>${t('quickSale')}</button>
     <button class="qb main" onclick="go('sale')"><span class="i">🧾</span>${t('newBill')}</button>
-    <button class="qb" onclick="go('pay/in')"><span class="i">💰</span>${t('payIn')}</button>
-    <button class="qb" onclick="go('purchase')"><span class="i">🚚</span>${t('purchase')}</button>
-    <button class="qb" onclick="go('pay/out')"><span class="i">📤</span>${t('payOut')}</button>
-    <button class="qb" onclick="go('expense')"><span class="i">💸</span>${t('expense')}</button>
+    <button class="qb" onclick="quickSale(null,'payin')"><span class="i">💰</span>${t('payIn')}</button>
+    <button class="qb" onclick="quickSale(null,'purchase')"><span class="i">🚚</span>${t('purchase')}</button>
+    <button class="qb" onclick="quickSale(null,'payout')"><span class="i">📤</span>${t('payOut')}</button>
+    <button class="qb" onclick="quickSale(null,'expense')"><span class="i">💸</span>${t('expense')}</button>
   </div>
   <div class="card"><h3>🧱 ${t('soldToday')}</h3>${soldTable(tx.filter(x=>x.type==='sale'))}</div>
   <div class="grid g2 st">
@@ -653,58 +658,129 @@ function saveBill(){
   else { go('stock'); setTimeout(()=>toast(x.items.map(i=>{const p=P(i.pid); return p?`${p.name}: ${stockPlain(p,stockOf(p.id))}`:''}).join(' · ')), 1900); }
 }
 
-/* ======================= QUICK SALE =======================
-   One item, any price. For the counter: pick item, how much, at what rate, cash or udhaar. */
+/* ======================= FATAFAT (quick entry) =======================
+   One small screen for everything at the counter: sale, purchase, money in, money out, expense.
+   Sale / purchase take any number of items of any kind, each at any rate. */
 let QS = null;
-function quickSale(pid){
-  if(!S.products.length) return go('stock');
-  QS = {pid:pid||QS?.pid||S.products[0].id, mode:'', dq:'', rate:'', tf:'', party:'', walk:'', cash:true, paid:''};
-  qsPick(QS.pid, true);
+const qItem = () => ({pid:'',mode:'',dq:'',rate:'',tf:'',list:'',disc:'',last:0});
+function quickSale(pid, tab){
+  if(!S.products.length && (!tab || tab==='sale' || tab==='purchase')) return go('stock');
+  QS = {tab:tab||'sale', items:[qItem()], party:'', cash:true, paid:'', amount:'', mode:'cash', cat:EXPC[0], note:''};
+  if(pid) qSetItem(0, pid, true); else qsDraw(true);
 }
-function qsPick(pid, first){
-  const p = P(pid); QS.pid = pid; QS.mode = modesOf(p)[0].k; QS.tf = String(num(p.trolleyCft)||100);
-  QS.rate = String(defRate(p, QS.mode, 'sale')||''); qsLast(); qsDraw(first);
+const qIsTrade = () => QS.tab==='sale' || QS.tab==='purchase';
+function qTab(tb){ const keep = qIsTrade() && (tb==='sale'||tb==='purchase'); QS.tab = tb; QS.party=''; QS.cash=true; QS.paid='';
+  if(keep) QS.items.forEach((it,i)=>{ if(it.pid) qSetItem(i, it.pid, false, true); }); qsDraw(true); }
+function qSetItem(i, pid, focus, quiet){
+  const p = P(pid), it = QS.items[i]; it.pid = pid; if(!p){ qsDraw(); return; }
+  if(!quiet || !it.mode) it.mode = modesOf(p)[0].k;
+  it.tf = it.tf || String(num(p.trolleyCft)||100);
+  it.list = p.kind==='piece' ? String(num(p.list)) : ''; it.disc = p.kind==='piece' ? String(num(p.disc)) : '';
+  qRate(i); if(!quiet) qsDraw(focus ? i : undefined);
 }
-function qsLast(){ QS.last = lastRateTo(QS.party, QS.pid, QS.mode); if(QS.last) QS.rate = String(QS.last); }
-function qsDraw(first){
-  const p = P(QS.pid), ms = modesOf(p), hi = S.settings.lang==='hi';
-  const opts = CATS.map(c => { const ps = S.products.filter(x=>x.cat===c); if(!ps.length) return '';
-    return `<optgroup label="${t(c)}">${ps.map(x=>`<option value="${x.id}" ${x.id===QS.pid?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`; }).join('');
-  const cust = S.parties.filter(x=>x.type==='customer').sort((a,b)=>a.name.localeCompare(b.name));
-  modal(`<h2>⚡ ${t('quickSale')}</h2>
-   <div class="fg">
-    <div class="f full"><label>${t('item')}</label><select onchange="qsPick(this.value)">${opts}</select></div>
-    ${ms.length>1?`<div class="f full"><label>${hi?'कैसे बेचा':'Sold by'}</label><div class="modes">${ms.map(m=>`<button class="${QS.mode===m.k?'on':''}" onclick="QS.mode='${m.k}';QS.rate=String(defRate(P(QS.pid),'${m.k}','sale')||'');qsLast();qsDraw()">${un(m.k)}</button>`).join('')}</div></div>`:''}
-    <div class="f"><label>${t('qty')} (${un(QS.mode)})</label><input id="qq" type="number" inputmode="decimal" value="${QS.dq}" oninput="QS.dq=this.value;qsCalc()"></div>
-    ${QS.mode==='trolley'?`<div class="f"><label>${t('trolleyFt')}</label><input type="number" inputmode="decimal" value="${QS.tf}" oninput="QS.tf=this.value;qsCalc()"></div>`:''}
-    <div class="f"><label>${t('soldAt')} /${rateUnit(p,QS.mode)}</label><input id="qr" type="number" inputmode="decimal" value="${QS.rate}" oninput="QS.rate=this.value;qsCalc()"></div>
-    <div class="f full"><label>${t('customer')}</label><div class="row" style="flex-wrap:nowrap"><select onchange="QS.party=this.value;qsLast();qsDraw()"><option value="">— ${t('walkin')} —</option>${cust.map(x=>`<option value="${x.id}" ${QS.party===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
-    <div class="f full"><div class="modes"><button class="${QS.cash?'on':''}" onclick="QS.cash=true;qsDraw()">${t('cashSale')}</button><button class="${!QS.cash?'on':''}" onclick="QS.cash=false;qsDraw()">${t('onUdhaar')}</button></div></div>
-    ${!QS.cash?`<div class="f"><label>${t('paid')}</label><input type="number" inputmode="decimal" value="${QS.paid}" oninput="QS.paid=this.value;qsCalc()"></div>`:''}
-   </div>
-   <div class="hint" id="qh" style="margin-top:8px"></div>
+function qRate(i){
+  const it = QS.items[i], p = P(it.pid); if(!p) return;
+  it.rate = String(defRate(p, it.mode, QS.tab)||'');
+  it.last = QS.tab==='sale' ? lastRateTo(QS.party, it.pid, it.mode) : 0; if(it.last) it.rate = String(it.last);
+}
+function qMode(i, m){ QS.items[i].mode = m; qRate(i); qsDraw(i); }
+function qParty(v){ QS.party = v; if(QS.tab==='sale') QS.items.forEach((it,i)=>{ if(it.pid) qRate(i); }); qsDraw(); }
+function qPiece(i){ const it = QS.items[i]; it.rate = String(r2(num(it.list)*(1-num(it.disc)/100))); const e=$('#qr'+i); if(e) e.value = it.rate; qsCalc(); }
+function qsDraw(focus){
+  const hi = S.settings.lang==='hi', tb = QS.tab, sale = tb==='sale', trade = qIsTrade();
+  const tabs = [['sale','⚡',t('sale')],['purchase','🚚',hi?'खरीद':'Purchase'],['payin','💰',t('payIn')],['payout','📤',t('payOut')],['expense','💸',t('expense')]];
+  const opts = sel => `<option value="">— ${t('item')} —</option>` + CATS.map(c => { const ps = S.products.filter(x=>x.cat===c); if(!ps.length) return '';
+    return `<optgroup label="${t(c)}">${ps.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`; }).join('');
+  const prefer = tb==='sale'||tb==='payin' ? 'customer' : 'supplier';
+  const plist = trade ? S.parties.filter(x=>x.type===prefer).sort((a,b)=>a.name.localeCompare(b.name))
+                      : [...S.parties].sort((a,b)=>(a.type===prefer?0:1)-(b.type===prefer?0:1) || a.name.localeCompare(b.name));
+  const partySel = `<div class="f full"><label>${sale?t('customer'):tb==='purchase'?t('supplier'):t('party')}</label>
+     <select onchange="qParty(this.value)"><option value="">${sale?'— '+t('walkin')+' —':tb==='purchase'?'— '+(hi?'नकद खरीद':'Cash purchase')+' —':'—'}</option>
+     ${plist.map(x=>`<option value="${x.id}" ${QS.party===x.id?'selected':''}>${esc(x.name)}${trade?'':' ('+t(x.type)+')'}</option>`).join('')}</select><div class="hint" id="qpb"></div></div>`;
+  const modeSel = `<div class="f"><label>${t('mode')}</label><select onchange="QS.mode=this.value">${['cash','upi','bank'].map(m=>`<option value="${m}" ${QS.mode===m?'selected':''}>${t(m)}</option>`).join('')}</select></div>`;
+  let body = '';
+  if(trade){
+    body = QS.items.map((it,i) => { const p = P(it.pid), ms = p ? modesOf(p) : [], piece = p && p.kind==='piece' && sale;
+      return `<div class="qitem">
+        <div class="row" style="flex-wrap:nowrap"><select style="flex:1" onchange="qSetItem(${i},this.value,true)">${opts(it.pid)}</select>
+          ${QS.items.length>1?`<button class="xbtn" onclick="QS.items.splice(${i},1);qsDraw()">✕</button>`:''}</div>
+        ${p?`${ms.length>1?`<div class="modes" style="margin-top:8px">${ms.map(m=>`<button class="${it.mode===m.k?'on':''}" onclick="qMode(${i},'${m.k}')">${un(m.k)}</button>`).join('')}</div>`:''}
+        <div class="fg" style="margin-top:8px">
+          <div class="f"><label>${t('qty')} (${un(it.mode)})</label><input id="qq${i}" type="number" inputmode="decimal" value="${it.dq}" oninput="QS.items[${i}].dq=this.value;qsCalc()"></div>
+          ${it.mode==='trolley'?`<div class="f"><label>${t('trolleyFt')}</label><input type="number" inputmode="decimal" value="${it.tf}" oninput="QS.items[${i}].tf=this.value;qsCalc()"></div>`:''}
+          ${piece?`<div class="f"><label>${t('listRate')}</label><input type="number" inputmode="decimal" value="${it.list}" oninput="QS.items[${i}].list=this.value;qPiece(${i})"></div>
+                   <div class="f"><label>${t('discPct')}</label><input type="number" inputmode="decimal" value="${it.disc}" oninput="QS.items[${i}].disc=this.value;qPiece(${i})"></div>`:''}
+          <div class="f"><label>${sale?t('soldAt'):t('boughtAt')} /${rateUnit(p,it.mode)}</label><input id="qr${i}" type="number" inputmode="decimal" value="${it.rate}" oninput="QS.items[${i}].rate=this.value;qsCalc()"></div>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-top:4px"><div class="hint" id="qh${i}" style="flex:1"></div><b id="qa${i}"></b></div>`:''}
+      </div>`; }).join('') + `<button class="btn ghost sm" onclick="QS.items.push(qItem());qsDraw(QS.items.length-1)">${t('addMore')}</button>
+      <div class="fg" style="margin-top:12px">${partySel}
+        <div class="f full"><div class="modes"><button class="${QS.cash?'on':''}" onclick="QS.cash=true;qsDraw()">${sale?t('cashSale'):t('cashBuy')}</button><button class="${!QS.cash?'on':''}" onclick="QS.cash=false;qsDraw()">${sale?t('onUdhaar'):t('buyUdhaar')}</button></div></div>
+        ${!QS.cash?`<div class="f"><label>${sale?t('paid'):t('paidOut')}</label><input type="number" inputmode="decimal" value="${QS.paid}" oninput="QS.paid=this.value;qsCalc()"></div>`:''}
+        ${modeSel}</div>`;
+  } else if(tb==='expense'){
+    body = `<div class="fg"><div class="f"><label>${t('expCat')}</label><select onchange="QS.cat=this.value">${EXPC.map(c=>`<option value="${c}" ${QS.cat===c?'selected':''}>${t(c)}</option>`).join('')}</select></div>
+      <div class="f"><label>${t('amount')}</label><input id="qam" type="number" inputmode="decimal" value="${QS.amount}" oninput="QS.amount=this.value"></div>${modeSel}
+      <div class="f full"><label>${t('note')}</label><input value="${esc(QS.note)}" oninput="QS.note=this.value"></div></div>`;
+  } else {
+    body = `<div class="fg">${partySel}<div class="f"><label>${t('amount')}</label><input id="qam" type="number" inputmode="decimal" value="${QS.amount}" oninput="QS.amount=this.value;qsCalc()"></div>${modeSel}
+      <div class="f full"><label>${t('note')}</label><input value="${esc(QS.note)}" oninput="QS.note=this.value" placeholder="${hi?'चेक नं. / UPI ref':'Cheque no. / UPI ref'}"></div></div>`;
+  }
+  const color = tb==='sale'||tb==='payin' ? 'acc' : tb==='purchase' ? 'acc' : 'red';
+  modal(`<h2>⚡ ${t('fatafat')}</h2>
+   <div class="qtabs">${tabs.map(([k,i,l])=>`<button class="${tb===k?'on':''}" onclick="qTab('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>
+   ${body}
    <div class="tot" id="qt" style="margin-top:10px"></div>
-   <div class="row end" style="margin-top:14px"><button class="btn ghost" onclick="closeModal()">${t('cancel')}</button><button class="btn acc" onclick="qsSave()">${t('save')}</button></div>`);
-  qsCalc(); if(first) setTimeout(()=>$('#qq')?.focus(),50);
+   <div class="row end" style="margin-top:14px"><button class="btn ghost" onclick="closeModal()">${t('cancel')}</button><button class="btn ${color}" onclick="qsSave()">${t('save')}</button></div>`);
+  qsCalc();
+  if(focus!==undefined) setTimeout(()=>{ const e = trade ? ($('#qq'+focus) || $('#qq0')) : $('#qam'); e?.focus(); }, 50);
 }
 function qsCalc(){
-  const p = P(QS.pid), c = calc(QS), now = stockOf(p.id);
-  $('#qh').innerHTML = `${t('inStock')}: ${stockPlain(p,now)} → ${stockPlain(p,now-c.qty)} · ${t('costHint')} ${rs(avgCost(p.id)*(p.kind==='loose'?100:1))}/${p.kind==='loose'?'100 '+un('ft'):un(p.unit)}`
-    + profitHint(p, c) + (QS.last?`<br>${t('lastToCust')}: <b>${rs(QS.last)}</b>`:'');
-  $('#qh').className = 'hint' + (now-c.qty<0?' warn':'');
-  const bal = QS.cash ? 0 : c.amt - num(QS.paid);
-  $('#qt').innerHTML = `<span>${t('total')}</span><span class="r big">${rs(c.amt)}</span>` + (!QS.cash?`<span>${t('balance')}</span><span class="r tred"><b>${rs(bal)}</b></span>`:'');
+  if(!QS || !$('#qt')) return;
+  const sale = QS.tab==='sale', pb = $('#qpb');
+  if(qIsTrade()){
+    let tot = 0, prof = 0;
+    QS.items.forEach((it,i) => { const p = P(it.pid); if(!p) return; const c = calc(it); tot += c.amt; if(sale) prof += c.amt - c.qty*avgCost(p.id);
+      const now = stockOf(p.id), after = now + (sale?-1:1)*c.qty, h = $('#qh'+i), a = $('#qa'+i);
+      if(a) a.textContent = rs(c.amt);
+      if(h){ h.innerHTML = `${t('inStock')}: ${stockPlain(p,now)} → ${stockPlain(p,after)}`
+          + (sale ? profitHint(p,c) : (c.qty&&c.amt ? ` · ${t('avgCost')}: ${rs(avgCost(p.id)*(p.kind==='loose'?100:1))}` : ''))
+          + (it.last ? `<br>${t('lastToCust')}: <b>${rs(it.last)}</b>` : '');
+        h.className = 'hint' + (after<0?' warn':''); } });
+    const bal = QS.cash ? 0 : tot - num(QS.paid);
+    $('#qt').innerHTML = `<span>${t('total')}</span><span class="r big">${rs(tot)}</span>`
+      + (sale && tot ? `<span class="muted">${prof<0?t('lossHint'):t('profitHint')}</span><span class="r ${prof<0?'tred':'tgreen'}"><b>${rs(Math.abs(prof))}</b></span>` : '')
+      + (!QS.cash ? `<span>${t('balance')}</span><span class="r tred"><b>${rs(bal)}</b></span>` : '');
+    if(pb) pb.innerHTML = QS.party ? `${t('prevBal')}: <b>${rs(Math.abs(balOf(QS.party)))}</b> ${balOf(QS.party)>0?t('lena'):balOf(QS.party)<0?t('dena'):''}` : '';
+  } else {
+    $('#qt').innerHTML = '';
+    if(pb){ if(!QS.party) pb.innerHTML = ''; else { const b = balOf(QS.party), after = b + (QS.tab==='payin'?-1:1)*num(QS.amount);
+      pb.innerHTML = `${t('balance')}: <b>${rs(Math.abs(b))}</b> ${b>0?t('lena'):b<0?t('dena'):''} → <b>${rs(Math.abs(after))}</b> ${after>0.5?t('lena'):after<-0.5?t('dena'):''}`; } }
+  }
 }
 function qsSave(){
-  const p = P(QS.pid), c = calc(QS);
-  if(!num(QS.dq) || !c.amt) return alert(t('needItem'));
-  const paid = QS.cash ? c.amt : num(QS.paid);
-  if(!QS.party && paid < c.amt - 0.5) return alert(t('needParty'));
-  const it = {pid:p.id, mode:QS.mode, dq:num(QS.dq), rate:num(QS.rate), qty:c.qty, amt:c.amt};
-  if(QS.mode==='trolley') it.tf = num(QS.tf)||100;
-  const x = {id:uid(), ts:ts(), type:'sale', date:ld(), party:QS.party, walk:'', items:[it], freight:0, discount:0, total:c.amt, paid, mode:'cash', vehicle:'', note:'', photos:[], bill:S.settings.nextBill||1};
-  S.settings.nextBill = x.bill + 1; S.txns.push(x); save(); closeModal();
-  toast(`${t('saved')} · ${p.name}: ${t('stockNowIs')} ${stockPlain(p, stockOf(p.id))}`); render();
+  const tb = QS.tab, sale = tb==='sale';
+  if(tb==='expense' || tb==='payin' || tb==='payout'){
+    const a = num(QS.amount); if(a<=0) return alert(t('amountReq'));
+    if(tb!=='expense' && !QS.party) return alert(t('selectParty'));
+    S.txns.push(tb==='expense' ? {id:uid(),ts:ts(),type:'expense',cat:QS.cat,amount:a,mode:QS.mode,date:ld(),note:QS.note.trim()}
+      : {id:uid(),ts:ts(),type:tb,date:ld(),party:QS.party,amount:a,mode:QS.mode,note:QS.note.trim(),photos:[]});
+    save(); closeModal(); toast(t('saved')); render(); return;
+  }
+  const items = QS.items.filter(i=>i.pid && num(i.dq)>0).map(i=>{ const c = calc(i), p = P(i.pid);
+    const o = {pid:i.pid, mode:i.mode, dq:num(i.dq), rate:num(i.rate), qty:c.qty, amt:c.amt};
+    if(i.mode==='trolley') o.tf = num(i.tf)||num(p.trolleyCft)||100;
+    if(p.kind==='piece' && sale){ o.list = num(i.list); o.disc = num(i.disc); }
+    return o; });
+  if(!items.length) return alert(t('needItem'));
+  const total = r2(items.reduce((a,i)=>a+i.amt,0));
+  let paid = QS.cash ? total : num(QS.paid);
+  if(!QS.party && paid < total-0.5){ if(sale) return alert(t('needParty')); paid = total; }
+  const x = {id:uid(), ts:ts(), type:tb, date:ld(), party:QS.party, walk:'', items, freight:0, discount:0, total, paid, mode:QS.mode, vehicle:'', note:'', photos:[]};
+  if(sale){ x.bill = S.settings.nextBill||1; S.settings.nextBill = x.bill+1; }
+  S.txns.push(x); save(); closeModal();
+  toast(`${t('saved')} · ` + items.map(i=>{ const p=P(i.pid); return `${p.name}: ${stockPlain(p,stockOf(p.id))}`; }).join(' · '));
+  render(); if(sale && x.party) showBill(x.id);
 }
 
 /* printable bill, bill image, WhatsApp */
@@ -959,7 +1035,7 @@ function addBtns(c){
   if(c==='brick') return `<button class="btn ghost sm" onclick="productForm(null,{cat:'brick',kind:'std',unit:'k'})">+ ${t('brick')}</button>`;
   return `<button class="btn ghost sm" onclick="productForm(null,{cat:'other',kind:'std',unit:'pc'})">+ ${t('other')}</button>`;
 }
-const sellBtn = p => `<div><button class="btn acc sm" style="margin-top:4px" onclick="quickSale('${p.id}')">⚡ ${t('sellNow')}</button></div>`;
+const sellBtn = p => `<div class="row" style="gap:6px;margin-top:4px"><button class="btn acc sm" onclick="quickSale('${p.id}','sale')">⚡ ${t('sellNow')}</button><button class="btn ghost sm" onclick="quickSale('${p.id}','purchase')">🚚 ${t('buyNow')}</button></div>`;
 const actBtns = p => `<button class="btn ghost sm" title="${t('stockInOut')}" onclick="adjustForm('${p.id}')">±</button> <button class="btn ghost sm" onclick="productForm('${p.id}')">✏️</button>`;
 function catCard(c){
   const ps = S.products.filter(p=>p.cat===c);
