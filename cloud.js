@@ -80,7 +80,8 @@ const Cloud = {
   gate(){
     if(!this.configured() || !this.meta) return null;
     if(LOGIN.step==='shop') return 'shop';
-    return this.meta.uid ? null : 'login';
+    if(this.meta.uid || localStorage.getItem('nk_gate_skip')) return null;   /* skip: only offered while SMS sending is down */
+    return 'login';
   },
 
   init(){ return this.ready ||= (async () => {
@@ -252,6 +253,7 @@ function loginForm(){
       ${sent?`<div class="f full"><label>${t('codeLabel')}</label><input id="lc" class="otpin" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" oninput="if(this.value.replace(/\\D/g,'').length===6)doVerify()" onkeydown="if(event.key==='Enter')doVerify()"></div>`:''}
     </div>
     ${LOGIN.msg?`<div class="hint ${LOGIN.err?'warn':''}" style="margin-top:8px">${esc(LOGIN.msg)}</div>`:''}
+    ${LOGIN.down && document.body.classList.contains('gate')?`<div class="hint" style="margin-top:8px">${t('skipNote')}<br><button class="linkbtn" onclick="skipGate()"><b>${t('skipNow')} →</b></button></div>`:''}
     <div style="margin-top:14px">${sent
       ? `<button class="btn acc wide" ${LOGIN.busy?'disabled':''} onclick="doVerify()">${LOGIN.busy?t('verifying'):t('login')}</button>
          <div class="row" style="justify-content:space-between;margin-top:6px"><button class="linkbtn" onclick="LOGIN={...LOGIN,step:'phone',msg:'',err:0};paintLogin()">${t('changeNum')}</button>
@@ -286,18 +288,19 @@ async function doSendCode(again){
   if(!/^[6-9]\d{9}$/.test(d)){ LOGIN = {...LOGIN, phone:v('lp'), msg:t('badPhone'), err:1}; paintLogin(); return $('#lp')?.focus(); }
   LOGIN = {...LOGIN, phone:d, busy:true, msg:'', err:0}; paintLogin();
   try{ await Cloud.sendCode('+91'+d); LOGIN = {...LOGIN, step:'code', busy:false, err:0, msg:`${t('codeSent')} +91 ${d.slice(0,5)} ${d.slice(5)}`, until:Date.now()+60000}; tickResend(); }
-  catch(e){ LOGIN = {...LOGIN, busy:false, err:1, msg:authMsg(e)}; }
+  catch(e){ LOGIN = {...LOGIN, busy:false, err:1, msg:authMsg(e), down:/operation-not-allowed|billing|app-not-authorized|invalid-api-key|internal-error/.test(e && e.code || '')}; }
   paintLogin(); setTimeout(()=>$('#lc')?.focus(), 50);
 }
 async function doVerify(){
   const code = v('lc').replace(/\D/g,''); if(code.length < 6 || LOGIN.busy) return $('#lc')?.focus();
   LOGIN.busy = true; LOGIN.msg = ''; paintLogin(); const i = $('#lc'); if(i) i.value = code;
   try{
-    await Cloud.verify('+91'+LOGIN.phone, code);
+    await Cloud.verify('+91'+LOGIN.phone, code); localStorage.removeItem('nk_gate_skip');
     LOGIN = {step: S.settings.shopName ? 'phone' : 'shop', phone:'', busy:false, msg:'', err:0, until:0};
     toast(t('loginDone')); render();
   }catch(e){ LOGIN.busy = false; LOGIN.err = 1; LOGIN.msg = authMsg(e); paintLogin(); const j = $('#lc'); if(j){ j.value=''; j.focus(); } }
 }
+function skipGate(){ localStorage.setItem('nk_gate_skip', '1'); LOGIN = {step:'phone', phone:'', busy:false, msg:'', err:0, until:0}; render(); }
 function finishSetup(){
   const name = v('gsn').trim(); if(!name) return $('#gsn').focus();
   Object.assign(S.settings, {shopName:name, owner:v('gso').trim(), phone:v('gsp').trim(), address:v('gsa').trim(), gstin:v('gsg').trim().toUpperCase()});
