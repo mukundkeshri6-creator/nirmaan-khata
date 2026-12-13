@@ -21,7 +21,11 @@ drop trigger if exists records_touch on public.records;
 create trigger records_touch before insert or update on public.records
   for each row execute function public.records_touch();
 
--- Each login can only see and change its own rows.
+-- Logged-in users may use the table through the API (anonymous visitors may not)…
+revoke all on public.records from anon;
+grant select, insert, update on public.records to authenticated;
+
+-- …and each login can only see and change its own rows.
 alter table public.records enable row level security;
 drop policy if exists "records: read own"   on public.records;
 drop policy if exists "records: add own"    on public.records;

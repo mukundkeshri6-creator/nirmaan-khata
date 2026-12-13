@@ -14,8 +14,8 @@ const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/
 /* ---------- the only code that talks to Supabase ---------- */
 function sbApi(sb){ return {
   async session(){ const {data} = await sb.auth.getSession(); return data.session ? data.session.user : null; },
-  async sendCode(email){ const {error} = await sb.auth.signInWithOtp({email, options:{shouldCreateUser:true}}); if(error) throw error; },
-  async verify(email, token){ const {data, error} = await sb.auth.verifyOtp({email, token, type:'email'}); if(error) throw error; return data.user; },
+  async sendCode(phone){ const {error} = await sb.auth.signInWithOtp({phone, options:{shouldCreateUser:true, channel:'sms'}}); if(error) throw error; },
+  async verify(phone, token){ const {data, error} = await sb.auth.verifyOtp({phone, token, type:'sms'}); if(error) throw error; return data.user; },
   async signOut(){ await sb.auth.signOut(); },
   async pull(since){                       /* every row changed after `since`, oldest first, 1000 at a time */
     let out = [], from = 0;
@@ -60,10 +60,17 @@ const Cloud = {
   configured(){ return !!(CLOUD_URL && CLOUD_KEY) || !!window.CLOUD_MOCK; },
   freshMeta(uid){ return {uid:uid||'', lastPull:'', h:{}, up:{}}; },
   async saveMeta(){ await idb.set('kv', 'sync', this.meta); },
+  async loadMeta(){ if(!this.meta){ this.meta = (await idb.get('kv','sync').catch(()=>null)) || this.freshMeta(); this.lastSync = this.meta.lastSync || 0; } },
+  /* Which login page to show before the app, if any. Decided from this phone's own record, so a
+     dealer who logged in once is never locked out when there is no internet. */
+  gate(){
+    if(!this.configured() || !this.meta) return null;
+    if(LOGIN.step==='shop') return 'shop';
+    return this.meta.uid ? null : 'login';
+  },
 
   init(){ return this.ready ||= (async () => {
-    this.meta = (await idb.get('kv','sync').catch(()=>null)) || this.freshMeta();
-    this.lastSync = this.meta.lastSync || 0;
+    await this.loadMeta();
     if(!this.configured()){ this.state = 'off'; return; }
     try{
       if(window.CLOUD_MOCK) this.api = window.CLOUD_MOCK;
@@ -80,9 +87,11 @@ const Cloud = {
 
   schedule(){ if(!this.user) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 2500); },
 
-  async sendCode(email){ await this.init(); if(!this.api) throw new Error(t('cloudOffline')); await this.api.sendCode(email); },
-  async verify(email, code){
-    await this.init(); const user = await this.api.verify(email, code); this.user = user; this.state = 'idle';
+  async sendCode(phone){ await this.init(); if(!this.api) throw new Error(t('needNet')); await this.api.sendCode(phone); },
+  async verify(phone, code){
+    await this.init(); if(!this.api) throw new Error(t('needNet'));
+    const user = await this.api.verify(phone, code); this.user = user; this.state = 'idle';
+    if(this.meta.uid !== user.id){ this.meta = this.freshMeta(user.id); await this.saveMeta(); }
     await this.sync(true); paintCloud(); return user;
   },
   async logout(wipe){
@@ -189,45 +198,93 @@ function cloudPill(){
   return `<button class="cloudpill ${st}" onclick="go('account')" title="${t('cloudTitle')}">${m[0]} ${m[1]}</button>`;
 }
 function paintCloud(){ document.querySelectorAll('.cloudpill').forEach(el => el.outerHTML = cloudPill()); const a = $('#acctbox'); if(a) a.innerHTML = accountBody(); }
-let LOGIN = {email:'', sent:false, busy:false, msg:''};
+window.addEventListener('online', () => { if(document.body.classList.contains('gate')) render(); });
+/* ---------- login by mobile number + OTP ---------- */
+let LOGIN = {step:'phone', phone:'', busy:false, msg:'', err:0, until:0};
+const phone10 = s => { let d = String(s||'').replace(/\D/g,''); if(d.length>10) d = d.slice(-10); return d; };
+function fmtPhone(u){ const d = phone10(u && (u.phone || u.email)); return d.length===10 ? '+91 '+d.slice(0,5)+' '+d.slice(5) : (u && (u.phone||u.email)) || ''; }
+function authMsg(e){
+  const m = (e && (e.message||e.msg||e.code)) || String(e);
+  if(/expired|invalid|token/i.test(m)) return t('badCode');
+  if(/provider|sms.*(disabled|not enabled)|unsupported phone/i.test(m)) return t('smsNotReady');
+  if(/rate|seconds|too many|security purposes/i.test(m)) return t('tooFast');
+  if(/fetch|network|load failed/i.test(m) || !navigator.onLine) return t('needNet');
+  return m;
+}
 function account(){ Cloud.init(); return hdr('☁️ '+t('cloudTitle')) + `<div class="card" id="acctbox">${accountBody()}</div>`; }
 function accountBody(){
-  const hi = S.settings.lang==='hi';
   if(!Cloud.configured()) return `<h3>${t('cloudTitle')}</h3><div class="muted">${t('cloudNotSet')}</div>`;
   if(Cloud.user){
     const st = {idle:'✅ '+t('cloudOk'), syncing:'🔄 '+t('cloudSyncing'), error:'⚠️ '+t('cloudErr'), offline:'📴 '+t('cloudOffline')}[Cloud.state] || '';
     const when = Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'}) : '—';
-    return `<h3>${t('loggedInAs')}</h3><div class="big" style="font-size:18px;margin-bottom:6px"><b>${esc(Cloud.user.email||'')}</b></div>
+    return `<h3>${t('loggedInAs')}</h3><div class="big" style="font-size:18px;margin-bottom:6px"><b>📱 ${esc(fmtPhone(Cloud.user))}</b></div>
       <div style="margin-bottom:4px">${st}</div><div class="muted" style="margin-bottom:4px">${t('lastSync')}: ${when}</div>
       ${Cloud.state==='error'?`<div class="hint warn">${esc(Cloud.err)}</div>`:''}
       <div class="hint" style="margin:10px 0">${t('cloudHow')}</div>
       <div class="row"><button class="btn acc" onclick="Cloud.sync()">🔄 ${t('syncNow')}</button><button class="btn ghost" onclick="doLogout()">${t('logout')}</button></div>`;
   }
-  return `<h3>${t('loginTitle')}</h3><div class="muted" style="margin-bottom:12px">${t('loginWhy')}</div>
-    <div class="fg">
-      <div class="f full"><label>${t('email')}</label><input id="le" type="email" inputmode="email" autocomplete="email" value="${esc(LOGIN.email)}" placeholder="dukan@gmail.com" ${LOGIN.sent?'disabled':''}></div>
-      ${LOGIN.sent?`<div class="f full"><label>${t('codeLabel')}</label><input id="lc" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>`:''}
+  return `<h3>${t('loginTitle')}</h3><div class="muted" style="margin-bottom:12px">${t('loginWhy')}</div>${loginForm()}`;
+}
+/* the same form on the first-time page and in Account */
+function loginForm(){
+  const sent = LOGIN.step==='code', left = Math.max(0, Math.ceil((LOGIN.until - Date.now())/1000));
+  return `<div class="fg">
+      <div class="f full"><label>${t('mobile')}</label><div class="phonebox"><span>+91</span><input id="lp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="17" value="${esc(LOGIN.phone)}" placeholder="98765 43210" ${sent?'disabled':''} onkeydown="if(event.key==='Enter')doSendCode()"></div></div>
+      ${sent?`<div class="f full"><label>${t('codeLabel')}</label><input id="lc" class="otpin" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" oninput="if(this.value.replace(/\\D/g,'').length===6)doVerify()" onkeydown="if(event.key==='Enter')doVerify()"></div>`:''}
     </div>
     ${LOGIN.msg?`<div class="hint ${LOGIN.err?'warn':''}" style="margin-top:8px">${esc(LOGIN.msg)}</div>`:''}
-    <div class="row end" style="margin-top:12px">
-      ${LOGIN.sent?`<button class="btn ghost" onclick="LOGIN={email:LOGIN.email,sent:false,msg:''};paintCloud()">${t('changeEmail')}</button><button class="btn acc" ${LOGIN.busy?'disabled':''} onclick="doVerify()">${t('login')}</button>`
-                  :`<button class="btn acc" ${LOGIN.busy?'disabled':''} onclick="doSendCode()">${t('sendCode')}</button>`}
-    </div>`;
+    <div style="margin-top:14px">${sent
+      ? `<button class="btn acc wide" ${LOGIN.busy?'disabled':''} onclick="doVerify()">${LOGIN.busy?t('verifying'):t('login')}</button>
+         <div class="row" style="justify-content:space-between;margin-top:6px"><button class="linkbtn" onclick="LOGIN={...LOGIN,step:'phone',msg:'',err:0};paintLogin()">${t('changeNum')}</button>
+         ${left?`<span class="muted" id="rsnd">${t('resendIn')} ${left}s</span>`:`<button class="linkbtn" onclick="doSendCode(true)">${t('resend')}</button>`}</div>`
+      : `<button class="btn acc wide" ${LOGIN.busy?'disabled':''} onclick="doSendCode()">${LOGIN.busy?t('sending'):t('sendCode')}</button>`}</div>`;
 }
-async function doSendCode(){
-  const email = v('le').trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(email)) return $('#le').focus();
-  LOGIN = {email, sent:false, busy:true, msg:''}; paintCloud();
-  try{ await Cloud.sendCode(email); LOGIN = {email, sent:true, busy:false, msg:t('codeSent')}; }
-  catch(e){ LOGIN = {email, sent:false, busy:false, err:1, msg:e.message||String(e)}; }
-  paintCloud(); setTimeout(()=>$('#lc')?.focus(), 50);
+function gatePage(g){
+  const lang = `<div style="text-align:right"><button class="langbtn" onclick="toggleLang()">${S.settings.lang==='hi'?'English':'हिंदी'}</button></div>`;
+  const head = `<div class="gatehead"><img src="icon.svg" alt=""><h1>${t('app')}</h1><div class="muted">${t('gateSub')}</div></div>`;
+  if(g==='shop'){ const s = S.settings;
+    return lang + head + `<div class="card"><h3>🏪 ${t('setupTitle')}</h3><div class="muted" style="margin-bottom:12px">${t('setupSub')}</div><div class="fg">
+      <div class="f full"><label>${t('shopName')}</label><input id="gsn" value="${esc(s.shopName)}" placeholder="Shree Ram Building Material"></div>
+      <div class="f full"><label>${t('ownerName')}</label><input id="gso" value="${esc(s.owner)}"></div>
+      <div class="f full"><label>${t('phone')}</label><input id="gsp" type="tel" value="${esc(s.phone || fmtPhone(Cloud.user).replace('+91 ',''))}"></div>
+      <div class="f full"><label>${t('address')}</label><input id="gsa" value="${esc(s.address)}"></div>
+      <div class="f full"><label>${t('gstin')}</label><input id="gsg" value="${esc(s.gstin)}" maxlength="15" style="text-transform:uppercase" placeholder="10ABCDE1234F1Z5"></div>
+      </div><div style="margin-top:14px"><button class="btn acc wide" onclick="finishSetup()">${t('startApp')} →</button></div></div>`;
+  }
+  return lang + head + `<div class="card" id="loginbox"><div class="muted" style="margin-bottom:12px">${t('gateNote')}</div>${loginForm()}</div>
+    ${navigator.onLine?'':`<div class="hint warn">📴 ${t('needNet')}</div>`}`;
+}
+function paintLogin(){ const g = $('#loginbox'); if(g) g.innerHTML = `<div class="muted" style="margin-bottom:12px">${t('gateNote')}</div>${loginForm()}`; paintCloud(); }
+let rsTimer = null;
+function tickResend(){ clearInterval(rsTimer); rsTimer = setInterval(() => {
+  if(LOGIN.step!=='code'){ clearInterval(rsTimer); return; }
+  const el = $('#rsnd'), left = Math.ceil((LOGIN.until - Date.now())/1000);
+  if(left <= 0){ clearInterval(rsTimer); const c = v('lc'); paintLogin(); const i = $('#lc'); if(i) i.value = c; }
+  else if(el) el.textContent = `${t('resendIn')} ${left}s`;
+}, 1000); }
+async function doSendCode(again){
+  const d = phone10(again ? LOGIN.phone : v('lp'));
+  if(!/^[6-9]\d{9}$/.test(d)){ LOGIN = {...LOGIN, phone:v('lp'), msg:t('badPhone'), err:1}; paintLogin(); return $('#lp')?.focus(); }
+  LOGIN = {...LOGIN, phone:d, busy:true, msg:'', err:0}; paintLogin();
+  try{ await Cloud.sendCode('+91'+d); LOGIN = {...LOGIN, step:'code', busy:false, err:0, msg:`${t('codeSent')} +91 ${d.slice(0,5)} ${d.slice(5)}`, until:Date.now()+60000}; tickResend(); }
+  catch(e){ LOGIN = {...LOGIN, busy:false, err:1, msg:authMsg(e)}; }
+  paintLogin(); setTimeout(()=>$('#lc')?.focus(), 50);
 }
 async function doVerify(){
-  const code = v('lc').replace(/\D/g,''); if(code.length < 6) return $('#lc').focus();
-  LOGIN.busy = true; LOGIN.msg = ''; paintCloud();
-  try{ await Cloud.verify(LOGIN.email, code); LOGIN = {email:'', sent:false, busy:false, msg:''}; toast(t('loginDone')); render(); }
-  catch(e){ LOGIN.busy = false; LOGIN.err = 1; LOGIN.msg = e.message||String(e); paintCloud(); }
+  const code = v('lc').replace(/\D/g,''); if(code.length < 6 || LOGIN.busy) return $('#lc')?.focus();
+  LOGIN.busy = true; LOGIN.msg = ''; paintLogin(); const i = $('#lc'); if(i) i.value = code;
+  try{
+    await Cloud.verify('+91'+LOGIN.phone, code);
+    LOGIN = {step: S.settings.shopName ? 'phone' : 'shop', phone:'', busy:false, msg:'', err:0, until:0};
+    toast(t('loginDone')); render();
+  }catch(e){ LOGIN.busy = false; LOGIN.err = 1; LOGIN.msg = authMsg(e); paintLogin(); const j = $('#lc'); if(j){ j.value=''; j.focus(); } }
+}
+function finishSetup(){
+  const name = v('gsn').trim(); if(!name) return $('#gsn').focus();
+  Object.assign(S.settings, {shopName:name, owner:v('gso').trim(), phone:v('gsp').trim(), address:v('gsa').trim(), gstin:v('gsg').trim().toUpperCase()});
+  LOGIN.step = 'phone'; save(); location.hash = '#/home'; render();
 }
 async function doLogout(){
   const k = await askChoice(t('logout')+'?', t('logoutBody'), [['keep', t('logoutKeep'), 'acc'], ['wipe', t('logoutWipe'), 'ghost'], ['no', t('cancel'), 'ghost']]);
-  if(k==='no') return; await Cloud.logout(k==='wipe'); toast(t('saved')); render();
+  if(k==='no') return; await Cloud.logout(k==='wipe'); LOGIN = {step:'phone', phone:'', busy:false, msg:'', err:0, until:0}; toast(t('saved')); render();
 }

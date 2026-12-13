@@ -158,6 +158,15 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .qnew{border-top:1px dashed var(--line);padding-top:10px;margin-top:2px}
 .qitem .fg{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
 .qitem{border:1px solid var(--line,#e3ded5);border-radius:12px;padding:10px;margin-bottom:10px}
+body.gate .side,body.gate .bnav{display:none!important}
+body.gate main{max-width:440px;margin:0 auto;padding:24px 16px 40px!important}
+.gatehead{text-align:center;margin:18px 0 22px}.gatehead img{width:76px;height:76px;border-radius:20px;box-shadow:var(--shadow)}
+.gatehead h1{margin:12px 0 4px;font-size:26px}.gatehead .muted{font-size:15px}
+.phonebox{display:flex;align-items:stretch;gap:0}.phonebox span{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--bg);font-weight:600}
+.phonebox input{border-radius:0 10px 10px 0!important;font-size:20px;letter-spacing:1px}
+.otpin{font-size:26px!important;letter-spacing:10px;text-align:center}
+.gate .btn.wide{width:100%;justify-content:center;padding:14px;font-size:17px}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:6px 0}
 </style>
 </head>
 <body>
@@ -207,9 +216,13 @@ const T = {
   inWordsL:'Amount in words',certify:'Certified that the particulars given above are true and correct.',forShop:'For',authSign:'Authorised signatory',freightNoGst:'outside GST',
   gstNote:'GST rates and HSN codes are defaults: check them with your CA. Freight is shown outside GST.',
   cloudTitle:'Login & cloud backup',login:'Login',logout:'Logout',loginTitle:'Login to keep your khata safe',loginWhy:'Phone lost or broken? Log in on the new phone and everything comes back. Use the same login on PC too.',
-  email:'Email',sendCode:'Send code',codeLabel:'6-digit code from email',codeSent:'Code sent. Check your email (also spam).',changeEmail:'Change email',loginDone:'Logged in. Backup is on.',
+  mobile:'Mobile number',sendCode:'Send OTP',codeLabel:'6-digit OTP from SMS',codeSent:'OTP sent by SMS to',changeNum:'Change number',loginDone:'Logged in. Backup is on.',
+  gateSub:'Your shop’s hisaab, safe on your phone and in the cloud',gateNote:'Enter your mobile number. We will send an OTP by SMS. New here? The same step makes your account.',
+  badPhone:'Enter a correct 10-digit mobile number',badCode:'Wrong or expired OTP. Try again or resend.',resendIn:'Resend OTP in',resend:'Resend OTP',
+  needNet:'Internet is needed for the first login. After that the app works without internet too.',smsNotReady:'OTP by SMS is not switched on yet. Please try later.',tooFast:'Please wait a minute before asking for another OTP.',
+  setupTitle:'Your shop',setupSub:'This shows on every bill. You can change it later in Settings.',ownerName:'Owner name',startApp:'Start',verifying:'Checking…',sending:'Sending…',
   loggedInAs:'Logged in as',cloudOk:'Backup up to date',cloudSyncing:'Backing up…',cloudErr:'Backup failed, will retry',cloudOffline:'No internet, will back up when online',lastSync:'Last backup',syncNow:'Back up now',
-  cloudHow:'Every entry saves on this phone first, then goes to the cloud when internet is on. Log in with the same email on another phone or PC to see the same khata.',
+  cloudHow:'Every entry saves on this phone first, then goes to the cloud when internet is on. Log in with the same mobile number on another phone or PC to see the same khata.',
   cloudNotSet:'Cloud backup is not set up in this copy of the app yet.',cloudBothTitle:'Data on this phone and in your account',
   cloudBothBody:'This phone already has entries, and your account in the cloud also has entries. What should happen?',cloudTakeCloud:'Use the cloud data (remove this phone’s)',cloudMerge:'Keep both (merge)',
   logoutBody:'Your data stays safe in the cloud. Should this phone keep a copy?',logoutKeep:'Keep data on this phone',logoutWipe:'Remove from this phone',
@@ -253,9 +266,13 @@ const T = {
   inWordsL:'शब्दों में',certify:'प्रमाणित किया जाता है कि ऊपर दी गई जानकारी सही है।',forShop:'वास्ते',authSign:'अधिकृत हस्ताक्षर',freightNoGst:'GST से बाहर',
   gstNote:'GST रेट और HSN कोड डिफ़ॉल्ट हैं: अपने CA से एक बार मिला लें। भाड़ा GST से बाहर दिखाया गया है।',
   cloudTitle:'लॉगिन और क्लाउड बैकअप',login:'लॉगिन',logout:'लॉगआउट',loginTitle:'लॉगिन करें, खाता सुरक्षित रखें',loginWhy:'फोन खो गया या खराब हो गया? नए फोन में लॉगिन करते ही सब वापस। PC पर भी इसी लॉगिन से चलाएँ।',
-  email:'ईमेल',sendCode:'कोड भेजें',codeLabel:'ईमेल में आया 6 अंकों का कोड',codeSent:'कोड भेज दिया। ईमेल देखें (Spam में भी)।',changeEmail:'ईमेल बदलें',loginDone:'लॉगिन हो गया। बैकअप चालू है।',
+  mobile:'मोबाइल नंबर',sendCode:'OTP भेजें',codeLabel:'SMS में आया 6 अंकों का OTP',codeSent:'OTP भेज दिया, SMS देखें:',changeNum:'नंबर बदलें',loginDone:'लॉगिन हो गया। बैकअप चालू है।',
+  gateSub:'दुकान का पूरा हिसाब, फोन में भी और क्लाउड में भी सुरक्षित',gateNote:'अपना मोबाइल नंबर डालें। SMS से OTP आएगा। पहली बार? इसी से आपका खाता बन जाएगा।',
+  badPhone:'सही 10 अंकों का मोबाइल नंबर डालें',badCode:'OTP गलत है या पुराना हो गया। दोबारा डालें या फिर से भेजें।',resendIn:'दोबारा OTP',resend:'OTP फिर से भेजें',
+  needNet:'पहली बार लॉगिन के लिए इंटरनेट चाहिए। उसके बाद ऐप बिना इंटरनेट भी चलेगा।',smsNotReady:'SMS से OTP अभी चालू नहीं है। थोड़ी देर बाद कोशिश करें।',tooFast:'दूसरा OTP माँगने से पहले एक मिनट रुकें।',
+  setupTitle:'आपकी दुकान',setupSub:'यह हर बिल पर छपेगा। बाद में सेटिंग में बदल सकते हैं।',ownerName:'मालिक का नाम',startApp:'शुरू करें',verifying:'जाँच हो रही है…',sending:'भेज रहे हैं…',
   loggedInAs:'लॉगिन किया हुआ',cloudOk:'बैकअप पूरा है',cloudSyncing:'बैकअप हो रहा है…',cloudErr:'बैकअप नहीं हुआ, फिर कोशिश करेगा',cloudOffline:'इंटरनेट नहीं है, आते ही बैकअप होगा',lastSync:'आखिरी बैकअप',syncNow:'अभी बैकअप करें',
-  cloudHow:'हर एंट्री पहले इसी फोन में सेव होती है, फिर इंटरनेट आते ही क्लाउड में चली जाती है। दूसरे फोन या PC में इसी ईमेल से लॉगिन करें, वही खाता दिखेगा।',
+  cloudHow:'हर एंट्री पहले इसी फोन में सेव होती है, फिर इंटरनेट आते ही क्लाउड में चली जाती है। दूसरे फोन या PC में इसी मोबाइल नंबर से लॉगिन करें, वही खाता दिखेगा।',
   cloudNotSet:'इस ऐप में क्लाउड बैकअप अभी सेट नहीं है।',cloudBothTitle:'फोन में भी डेटा, खाते में भी',
   cloudBothBody:'इस फोन में पहले से एंट्री हैं, और आपके क्लाउड खाते में भी एंट्री हैं। क्या करें?',cloudTakeCloud:'क्लाउड वाला डेटा लो (फोन वाला हटेगा)',cloudMerge:'दोनों रखो (मिला दो)',
   logoutBody:'आपका डेटा क्लाउड में सुरक्षित है। इस फोन में भी रखना है?',logoutKeep:'इस फोन में रहने दो',logoutWipe:'इस फोन से हटा दो',
@@ -298,6 +315,7 @@ async function boot(){
   catch(e){ console.error(e); }
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   document.documentElement.lang = S.settings.lang;
+  await Cloud.loadMeta();   /* knows from this phone alone whether it was ever logged in, so the login page works offline too */
   render();
   Cloud.init();
 }
@@ -533,6 +551,9 @@ function go(r){ location.hash = '#/'+r; }
 function render(){
   const parts = (location.hash||'#/home').split('/');
   const route = parts[1]||'home', arg = parts[2];
+  const g = Cloud.gate();   /* first time on this phone: login page before anything else */
+  document.body.classList.toggle('gate', !!g);
+  if(g){ $('#main').innerHTML = gatePage(g); return; }
   shell(route);
   const V = {home, sale:()=>billForm('sale'), purchase:()=>billForm('purchase'), khata, party:()=>party(arg), stock, daybook, reports, settings, expense, more, account, pay:()=>pay(arg)};
   $('#main').innerHTML = (V[route]||home)();
@@ -1391,7 +1412,7 @@ function more(){
 }
 function settings(){
   const s = S.settings;
-  return hdr('⚙️ '+t('settings')) + `<div class="card list"><div class="it" onclick="go('account')"><div class="av">☁️</div><div class="grow"><b>${t('cloudTitle')}</b><div class="muted">${Cloud.user?esc(Cloud.user.email):t('loginWhy')}</div></div><span class="muted">›</span></div></div>
+  return hdr('⚙️ '+t('settings')) + `<div class="card list"><div class="it" onclick="go('account')"><div class="av">☁️</div><div class="grow"><b>${t('cloudTitle')}</b><div class="muted">${Cloud.user?esc(fmtPhone(Cloud.user)):t('loginWhy')}</div></div><span class="muted">›</span></div></div>
   <div class="card"><h3>${t('shop')}</h3><div class="fg">
     <div class="f"><label>${t('shopName')}</label><input id="sn" value="${esc(s.shopName)}"></div>
     <div class="f"><label>${t('phone')}</label><input id="sp" value="${esc(s.phone)}"></div>
