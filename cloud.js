@@ -1,22 +1,36 @@
-/* Nirmaan Khata: login + cloud backup (Supabase).
+/* Nirmaan Khata: login + cloud backup.
+
+   Login is by mobile number + OTP through Firebase Authentication (Google). The khata itself is
+   backed up to Supabase, which accepts the Firebase login (Supabase → Third-Party Auth → Firebase).
 
    The phone stays the main copy: every entry saves on the device instantly and works with no
    internet. When the dealer is logged in and online, changes go up to the cloud and changes made
    on other devices come down.
 
-   Setup: put the project URL and the anon / publishable key below (Supabase → Project Settings →
-   API). That key is meant to be public; supabase/schema.sql turns on row-level security so each
-   login can only read and write its own rows and photos. */
-const CLOUD_URL = '';
-const CLOUD_KEY = '';
+   All keys below are public by design. supabase/schema.sql lets each login read and write only
+   its own rows and photos. */
+const CLOUD_URL = 'https://ptbapkaeohhamcwmdzab.supabase.co';
+const CLOUD_KEY = 'sb_publishable_lJFKT_B1HA5WFfGU3JTfVw_SEnqFDVy';
+const FB = {apiKey:'AIzaSyBmqVftsfKmhKhShob0COFc8ki7DrqM6ZE', authDomain:'nirmaan-khata-62aec.firebaseapp.com', projectId:'nirmaan-khata-62aec', appId:'1:129693343276:web:f7ea6bd47d110947acfb89'};
 const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js';
+const FB_VER = '10.14.1';
+const FB_LIBS = [`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`, `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`];
 
-/* ---------- the only code that talks to Supabase ---------- */
-function sbApi(sb){ return {
-  async session(){ const {data} = await sb.auth.getSession(); return data.session ? data.session.user : null; },
-  async sendCode(phone){ const {error} = await sb.auth.signInWithOtp({phone, options:{shouldCreateUser:true, channel:'sms'}}); if(error) throw error; },
-  async verify(phone, token){ const {data, error} = await sb.auth.verifyOtp({phone, token, type:'sms'}); if(error) throw error; return data.user; },
-  async signOut(){ await sb.auth.signOut(); },
+/* ---------- the only code that talks to Firebase and Supabase ---------- */
+const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('network')); document.head.appendChild(s); });
+const fbUser = u => u ? {id:u.uid, phone:u.phoneNumber} : null;
+function cloudApi(auth, sb){ let conf = null, verifier = null; return {
+  session(){ return new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(fbUser(u)); }); }); },
+  async sendCode(phone){
+    /* Google checks for robots with an invisible reCAPTCHA; it lives outside #main so a re-render cannot remove it */
+    if(verifier){ try{ verifier.clear(); }catch(e){} }
+    let box = document.getElementById('recap'); if(!box){ box = document.createElement('div'); box.id = 'recap'; document.body.appendChild(box); }
+    box.innerHTML = '<div></div>';
+    verifier = new firebase.auth.RecaptchaVerifier(box.firstChild, {size:'invisible'});
+    conf = await auth.signInWithPhoneNumber(phone, verifier);
+  },
+  async verify(phone, token){ if(!conf) throw {code:'auth/code-expired'}; const r = await conf.confirm(token); conf = null; return fbUser(r.user); },
+  async signOut(){ await auth.signOut(); },
   async pull(since){                       /* every row changed after `since`, oldest first, 1000 at a time */
     let out = [], from = 0;
     for(;;){
@@ -57,7 +71,7 @@ function dropRecord(id){
 /* ---------- sync engine ---------- */
 const Cloud = {
   api:null, user:null, state:'off', err:'', busy:false, timer:null, meta:null, lastSync:0, ready:null,
-  configured(){ return !!(CLOUD_URL && CLOUD_KEY) || !!window.CLOUD_MOCK; },
+  configured(){ return !!(CLOUD_URL && CLOUD_KEY && FB.apiKey) || !!window.CLOUD_MOCK; },
   freshMeta(uid){ return {uid:uid||'', lastPull:'', h:{}, up:{}}; },
   async saveMeta(){ await idb.set('kv', 'sync', this.meta); },
   async loadMeta(){ if(!this.meta){ this.meta = (await idb.get('kv','sync').catch(()=>null)) || this.freshMeta(); this.lastSync = this.meta.lastSync || 0; } },
@@ -75,8 +89,12 @@ const Cloud = {
     try{
       if(window.CLOUD_MOCK) this.api = window.CLOUD_MOCK;
       else {
-        if(!window.supabase) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = SB_LIB; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        this.api = sbApi(window.supabase.createClient(CLOUD_URL, CLOUD_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false}}));
+        if(!window.supabase) await loadJs(SB_LIB);
+        if(!window.firebase) for(const src of FB_LIBS) await loadJs(src);
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB), auth = app.auth();
+        auth.languageCode = 'hi';
+        const sb = window.supabase.createClient(CLOUD_URL, CLOUD_KEY, {accessToken: async () => auth.currentUser ? await auth.currentUser.getIdToken() : null});
+        this.api = cloudApi(auth, sb);
       }
       this.user = await this.api.session();
       this.state = this.user ? 'idle' : 'out';
@@ -204,11 +222,12 @@ let LOGIN = {step:'phone', phone:'', busy:false, msg:'', err:0, until:0};
 const phone10 = s => { let d = String(s||'').replace(/\D/g,''); if(d.length>10) d = d.slice(-10); return d; };
 function fmtPhone(u){ const d = phone10(u && (u.phone || u.email)); return d.length===10 ? '+91 '+d.slice(0,5)+' '+d.slice(5) : (u && (u.phone||u.email)) || ''; }
 function authMsg(e){
-  const m = (e && (e.message||e.msg||e.code)) || String(e);
-  if(/expired|invalid|token/i.test(m)) return t('badCode');
-  if(/provider|sms.*(disabled|not enabled)|unsupported phone/i.test(m)) return t('smsNotReady');
-  if(/rate|seconds|too many|security purposes/i.test(m)) return t('tooFast');
-  if(/fetch|network|load failed/i.test(m) || !navigator.onLine) return t('needNet');
+  const c = (e && e.code) || '', m = (e && (e.message||e.msg)) || String(e);
+  if(/invalid-verification-code|code-expired|missing-verification-code|session-expired/.test(c) || /expired|invalid.*code/i.test(m)) return t('badCode');
+  if(/invalid-phone-number|missing-phone-number/.test(c)) return t('badPhone');
+  if(/too-many-requests|quota-exceeded/.test(c) || /rate|too many/i.test(m)) return t('tooFast');
+  if(/operation-not-allowed|unauthorized-domain|billing|app-not-authorized|invalid-api-key|captcha|sms/.test(c)) return t('smsNotReady')+' ('+c.replace('auth/','')+')';
+  if(/network/.test(c) || /network|fetch|load failed/i.test(m) || !navigator.onLine) return t('needNet');
   return m;
 }
 function account(){ Cloud.init(); return hdr('☁️ '+t('cloudTitle')) + `<div class="card" id="acctbox">${accountBody()}</div>`; }
