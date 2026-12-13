@@ -166,6 +166,7 @@ body.gate main{max-width:440px;margin:0 auto;padding:24px 16px 40px!important}
 .phonebox input{border-radius:0 10px 10px 0!important;font-size:20px;letter-spacing:1px}
 .otpin{font-size:26px!important;letter-spacing:10px;text-align:center}
 .gate .btn.wide{width:100%;justify-content:center;padding:14px;font-size:17px}
+.gbtn{background:#fff;color:#222;border:1px solid var(--line);display:flex;align-items:center;gap:10px;font-weight:600}.gbtn svg{flex-shrink:0}
 .linkbtn{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:6px 0}
 </style>
 </head>
@@ -219,10 +220,10 @@ const T = {
   mobile:'Mobile number',sendCode:'Send OTP',codeLabel:'6-digit OTP from SMS',codeSent:'OTP sent by SMS to',changeNum:'Change number',loginDone:'Logged in. Backup is on.',
   gateSub:'Your shop’s hisaab, safe on your phone and in the cloud',gateNote:'Enter your mobile number. We will send an OTP by SMS. New here? The same step makes your account.',
   badPhone:'Enter a correct 10-digit mobile number',badCode:'Wrong or expired OTP. Try again or resend.',resendIn:'Resend OTP in',resend:'Resend OTP',
-  needNet:'Internet is needed for the first login. After that the app works without internet too.',smsNotReady:'OTP by SMS is not switched on yet. Please try later.',skipNow:'Use the app without login for now',skipNote:'Your entries stay safe on this phone. Log in later from ☁️ to back them up.',tooFast:'Please wait a minute before asking for another OTP.',
+  needNet:'Internet is needed for the first login. After that the app works without internet too.',smsNotReady:'OTP by SMS is not switched on yet. Please try later.',skipNow:'Use the app without login for now',googleBtn:'Login with Google',gateNoteG:'Tap below and choose your Gmail account. New here? The same step makes your account.',skipNote:'Your entries stay safe on this phone. Log in later from ☁️ to back them up.',tooFast:'Please wait a minute before asking for another OTP.',
   setupTitle:'Your shop',setupSub:'This shows on every bill. You can change it later in Settings.',ownerName:'Owner name',startApp:'Start',verifying:'Checking…',sending:'Sending…',
   loggedInAs:'Logged in as',cloudOk:'Backup up to date',cloudSyncing:'Backing up…',cloudErr:'Backup failed, will retry',cloudOffline:'No internet, will back up when online',lastSync:'Last backup',syncNow:'Back up now',
-  cloudHow:'Every entry saves on this phone first, then goes to the cloud when internet is on. Log in with the same mobile number on another phone or PC to see the same khata.',
+  cloudHow:'Every entry saves on this phone first, then goes to the cloud when internet is on. Log in with the same account on another phone or PC to see the same khata.',
   cloudNotSet:'Cloud backup is not set up in this copy of the app yet.',cloudBothTitle:'Data on this phone and in your account',
   cloudBothBody:'This phone already has entries, and your account in the cloud also has entries. What should happen?',cloudTakeCloud:'Use the cloud data (remove this phone’s)',cloudMerge:'Keep both (merge)',
   logoutBody:'Your data stays safe in the cloud. Should this phone keep a copy?',logoutKeep:'Keep data on this phone',logoutWipe:'Remove from this phone',
@@ -269,10 +270,10 @@ const T = {
   mobile:'मोबाइल नंबर',sendCode:'OTP भेजें',codeLabel:'SMS में आया 6 अंकों का OTP',codeSent:'OTP भेज दिया, SMS देखें:',changeNum:'नंबर बदलें',loginDone:'लॉगिन हो गया। बैकअप चालू है।',
   gateSub:'दुकान का पूरा हिसाब, फोन में भी और क्लाउड में भी सुरक्षित',gateNote:'अपना मोबाइल नंबर डालें। SMS से OTP आएगा। पहली बार? इसी से आपका खाता बन जाएगा।',
   badPhone:'सही 10 अंकों का मोबाइल नंबर डालें',badCode:'OTP गलत है या पुराना हो गया। दोबारा डालें या फिर से भेजें।',resendIn:'दोबारा OTP',resend:'OTP फिर से भेजें',
-  needNet:'पहली बार लॉगिन के लिए इंटरनेट चाहिए। उसके बाद ऐप बिना इंटरनेट भी चलेगा।',smsNotReady:'SMS से OTP अभी चालू नहीं है। थोड़ी देर बाद कोशिश करें।',skipNow:'अभी बिना लॉगिन ऐप चलाएँ',skipNote:'आपकी एंट्री इसी फोन में सुरक्षित रहेंगी। बाद में ☁️ से लॉगिन करके बैकअप कर लें।',tooFast:'दूसरा OTP माँगने से पहले एक मिनट रुकें।',
+  needNet:'पहली बार लॉगिन के लिए इंटरनेट चाहिए। उसके बाद ऐप बिना इंटरनेट भी चलेगा।',smsNotReady:'SMS से OTP अभी चालू नहीं है। थोड़ी देर बाद कोशिश करें।',skipNow:'अभी बिना लॉगिन ऐप चलाएँ',googleBtn:'Google से लॉगिन करें',gateNoteG:'नीचे दबाएँ और अपना Gmail खाता चुनें। पहली बार? इसी से आपका खाता बन जाएगा।',skipNote:'आपकी एंट्री इसी फोन में सुरक्षित रहेंगी। बाद में ☁️ से लॉगिन करके बैकअप कर लें।',tooFast:'दूसरा OTP माँगने से पहले एक मिनट रुकें।',
   setupTitle:'आपकी दुकान',setupSub:'यह हर बिल पर छपेगा। बाद में सेटिंग में बदल सकते हैं।',ownerName:'मालिक का नाम',startApp:'शुरू करें',verifying:'जाँच हो रही है…',sending:'भेज रहे हैं…',
   loggedInAs:'लॉगिन किया हुआ',cloudOk:'बैकअप पूरा है',cloudSyncing:'बैकअप हो रहा है…',cloudErr:'बैकअप नहीं हुआ, फिर कोशिश करेगा',cloudOffline:'इंटरनेट नहीं है, आते ही बैकअप होगा',lastSync:'आखिरी बैकअप',syncNow:'अभी बैकअप करें',
-  cloudHow:'हर एंट्री पहले इसी फोन में सेव होती है, फिर इंटरनेट आते ही क्लाउड में चली जाती है। दूसरे फोन या PC में इसी मोबाइल नंबर से लॉगिन करें, वही खाता दिखेगा।',
+  cloudHow:'हर एंट्री पहले इसी फोन में सेव होती है, फिर इंटरनेट आते ही क्लाउड में चली जाती है। दूसरे फोन या PC में इसी खाते से लॉगिन करें, वही खाता दिखेगा।',
   cloudNotSet:'इस ऐप में क्लाउड बैकअप अभी सेट नहीं है।',cloudBothTitle:'फोन में भी डेटा, खाते में भी',
   cloudBothBody:'इस फोन में पहले से एंट्री हैं, और आपके क्लाउड खाते में भी एंट्री हैं। क्या करें?',cloudTakeCloud:'क्लाउड वाला डेटा लो (फोन वाला हटेगा)',cloudMerge:'दोनों रखो (मिला दो)',
   logoutBody:'आपका डेटा क्लाउड में सुरक्षित है। इस फोन में भी रखना है?',logoutKeep:'इस फोन में रहने दो',logoutWipe:'इस फोन से हटा दो',
@@ -1412,7 +1413,7 @@ function more(){
 }
 function settings(){
   const s = S.settings;
-  return hdr('⚙️ '+t('settings')) + `<div class="card list"><div class="it" onclick="go('account')"><div class="av">☁️</div><div class="grow"><b>${t('cloudTitle')}</b><div class="muted">${Cloud.user?esc(fmtPhone(Cloud.user)):t('loginWhy')}</div></div><span class="muted">›</span></div></div>
+  return hdr('⚙️ '+t('settings')) + `<div class="card list"><div class="it" onclick="go('account')"><div class="av">☁️</div><div class="grow"><b>${t('cloudTitle')}</b><div class="muted">${Cloud.user?esc(acctName(Cloud.user)):t('loginWhy')}</div></div><span class="muted">›</span></div></div>
   <div class="card"><h3>${t('shop')}</h3><div class="fg">
     <div class="f"><label>${t('shopName')}</label><input id="sn" value="${esc(s.shopName)}"></div>
     <div class="f"><label>${t('phone')}</label><input id="sp" value="${esc(s.phone)}"></div>

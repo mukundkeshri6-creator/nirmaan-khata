@@ -18,7 +18,10 @@ const FB_LIBS = [`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-comp
 
 /* ---------- the only code that talks to Firebase and Supabase ---------- */
 const loadJs = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('network')); document.head.appendChild(s); });
-const fbUser = u => u ? {id:u.uid, phone:u.phoneNumber} : null;
+/* Login by mobile OTP needs Firebase's paid plan for SMS. Until billing is added, dealers log in
+   with Google (free, one tap). Turn this on once billing is on in Firebase. */
+const PHONE_OTP = false;
+const fbUser = u => u ? {id:u.uid, phone:u.phoneNumber||'', email:u.email||'', name:u.displayName||''} : null;
 function cloudApi(auth, sb){ let conf = null, verifier = null; return {
   session(){ return new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(fbUser(u)); }); }); },
   async sendCode(phone){
@@ -30,6 +33,12 @@ function cloudApi(auth, sb){ let conf = null, verifier = null; return {
     conf = await auth.signInWithPhoneNumber(phone, verifier);
   },
   async verify(phone, token){ if(!conf) throw {code:'auth/code-expired'}; const r = await conf.confirm(token); conf = null; return fbUser(r.user); },
+  async google(){
+    const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+    try{ return fbUser((await auth.signInWithPopup(p)).user); }
+    catch(e){ if(/popup-blocked|operation-not-supported-in-this-environment/.test(e.code||'')){ await auth.signInWithRedirect(p); return null; } throw e; }
+  },
+  async redirectResult(){ const r = await auth.getRedirectResult().catch(() => null); return r && r.user ? fbUser(r.user) : null; },
   async signOut(){ await auth.signOut(); },
   async pull(since){                       /* every row changed after `since`, oldest first, 1000 at a time */
     let out = [], from = 0;
@@ -97,6 +106,7 @@ const Cloud = {
         const sb = window.supabase.createClient(CLOUD_URL, CLOUD_KEY, {accessToken: async () => auth.currentUser ? await auth.currentUser.getIdToken() : null});
         this.api = cloudApi(auth, sb);
       }
+      if(this.api.redirectResult){ const ru = await this.api.redirectResult(); if(ru){ await this.afterLogin(ru); paintCloud(); return; } }
       this.user = await this.api.session();
       this.state = this.user ? 'idle' : 'out';
     }catch(e){ console.warn('cloud init', e); this.state = 'offline'; this.ready = null; }
@@ -109,9 +119,15 @@ const Cloud = {
   async sendCode(phone){ await this.init(); if(!this.api) throw new Error(t('needNet')); await this.api.sendCode(phone); },
   async verify(phone, code){
     await this.init(); if(!this.api) throw new Error(t('needNet'));
-    const user = await this.api.verify(phone, code); this.user = user; this.state = 'idle';
+    return this.afterLogin(await this.api.verify(phone, code));
+  },
+  async google(){ await this.init(); if(!this.api) throw new Error(t('needNet')); const u = await this.api.google(); return u ? this.afterLogin(u) : null; },
+  async afterLogin(user){
+    this.user = user; this.state = 'idle'; localStorage.removeItem('nk_gate_skip');
     if(this.meta.uid !== user.id){ this.meta = this.freshMeta(user.id); await this.saveMeta(); }
-    await this.sync(true); paintCloud(); return user;
+    await this.sync(true);
+    LOGIN = {step: S.settings.shopName ? 'phone' : 'shop', phone:'', busy:false, msg:'', err:0, until:0};
+    toast(t('loginDone')); render(); return user;
   },
   async logout(wipe){
     if(this.user) await this.sync().catch(()=>{});
@@ -221,12 +237,14 @@ window.addEventListener('online', () => { if(document.body.classList.contains('g
 /* ---------- login by mobile number + OTP ---------- */
 let LOGIN = {step:'phone', phone:'', busy:false, msg:'', err:0, until:0};
 const phone10 = s => { let d = String(s||'').replace(/\D/g,''); if(d.length>10) d = d.slice(-10); return d; };
+function acctName(u){ return u ? (u.phone ? fmtPhone(u) : u.email || u.name || '') : ''; }
 function fmtPhone(u){ const d = phone10(u && (u.phone || u.email)); return d.length===10 ? '+91 '+d.slice(0,5)+' '+d.slice(5) : (u && (u.phone||u.email)) || ''; }
 function authMsg(e){
   const c = (e && e.code) || '', m = (e && (e.message||e.msg)) || String(e);
   if(/invalid-verification-code|code-expired|missing-verification-code|session-expired/.test(c) || /expired|invalid.*code/i.test(m)) return t('badCode');
   if(/invalid-phone-number|missing-phone-number/.test(c)) return t('badPhone');
   if(/too-many-requests|quota-exceeded/.test(c) || /rate|too many/i.test(m)) return t('tooFast');
+  if(/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c)) return '';
   if(/operation-not-allowed|unauthorized-domain|billing|app-not-authorized|invalid-api-key|captcha|sms/.test(c)) return t('smsNotReady')+' ('+c.replace('auth/','')+')';
   if(/network/.test(c) || /network|fetch|load failed/i.test(m) || !navigator.onLine) return t('needNet');
   return m;
@@ -237,7 +255,7 @@ function accountBody(){
   if(Cloud.user){
     const st = {idle:'✅ '+t('cloudOk'), syncing:'🔄 '+t('cloudSyncing'), error:'⚠️ '+t('cloudErr'), offline:'📴 '+t('cloudOffline')}[Cloud.state] || '';
     const when = Cloud.lastSync ? new Date(Cloud.lastSync).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'}) : '—';
-    return `<h3>${t('loggedInAs')}</h3><div class="big" style="font-size:18px;margin-bottom:6px"><b>📱 ${esc(fmtPhone(Cloud.user))}</b></div>
+    return `<h3>${t('loggedInAs')}</h3><div class="big" style="font-size:18px;margin-bottom:6px"><b>${Cloud.user.phone?'📱':'👤'} ${esc(acctName(Cloud.user))}</b></div>
       <div style="margin-bottom:4px">${st}</div><div class="muted" style="margin-bottom:4px">${t('lastSync')}: ${when}</div>
       ${Cloud.state==='error'?`<div class="hint warn">${esc(Cloud.err)}</div>`:''}
       <div class="hint" style="margin:10px 0">${t('cloudHow')}</div>
@@ -247,6 +265,10 @@ function accountBody(){
 }
 /* the same form on the first-time page and in Account */
 function loginForm(){
+  if(!PHONE_OTP) return `${LOGIN.msg?`<div class="hint ${LOGIN.err?'warn':''}" style="margin-bottom:8px">${esc(LOGIN.msg)}</div>`:''}
+    ${LOGIN.down && document.body.classList.contains('gate')?`<div class="hint" style="margin-bottom:8px">${t('skipNote')}<br><button class="linkbtn" onclick="skipGate()"><b>${t('skipNow')} →</b></button></div>`:''}
+    <button class="btn wide gbtn" ${LOGIN.busy?'disabled':''} onclick="doGoogle()"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      <span>${LOGIN.busy ? t('verifying') : t('googleBtn')}</span></button>`;
   const sent = LOGIN.step==='code', left = Math.max(0, Math.ceil((LOGIN.until - Date.now())/1000));
   return `<div class="fg">
       <div class="f full"><label>${t('mobile')}</label><div class="phonebox"><span>+91</span><input id="lp" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="17" value="${esc(LOGIN.phone)}" placeholder="98765 43210" ${sent?'disabled':''} onkeydown="if(event.key==='Enter')doSendCode()"></div></div>
@@ -266,16 +288,16 @@ function gatePage(g){
   if(g==='shop'){ const s = S.settings;
     return lang + head + `<div class="card"><h3>🏪 ${t('setupTitle')}</h3><div class="muted" style="margin-bottom:12px">${t('setupSub')}</div><div class="fg">
       <div class="f full"><label>${t('shopName')}</label><input id="gsn" value="${esc(s.shopName)}" placeholder="Shree Ram Building Material"></div>
-      <div class="f full"><label>${t('ownerName')}</label><input id="gso" value="${esc(s.owner)}"></div>
-      <div class="f full"><label>${t('phone')}</label><input id="gsp" type="tel" value="${esc(s.phone || fmtPhone(Cloud.user).replace('+91 ',''))}"></div>
+      <div class="f full"><label>${t('ownerName')}</label><input id="gso" value="${esc(s.owner || (Cloud.user && Cloud.user.name) || '')}"></div>
+      <div class="f full"><label>${t('phone')}</label><input id="gsp" type="tel" value="${esc(s.phone || (Cloud.user && Cloud.user.phone ? fmtPhone(Cloud.user).replace('+91 ','') : ''))}"></div>
       <div class="f full"><label>${t('address')}</label><input id="gsa" value="${esc(s.address)}"></div>
       <div class="f full"><label>${t('gstin')}</label><input id="gsg" value="${esc(s.gstin)}" maxlength="15" style="text-transform:uppercase" placeholder="10ABCDE1234F1Z5"></div>
       </div><div style="margin-top:14px"><button class="btn acc wide" onclick="finishSetup()">${t('startApp')} →</button></div></div>`;
   }
-  return lang + head + `<div class="card" id="loginbox"><div class="muted" style="margin-bottom:12px">${t('gateNote')}</div>${loginForm()}</div>
+  return lang + head + `<div class="card" id="loginbox"><div class="muted" style="margin-bottom:12px">${t(PHONE_OTP?'gateNote':'gateNoteG')}</div>${loginForm()}</div>
     ${navigator.onLine?'':`<div class="hint warn">📴 ${t('needNet')}</div>`}`;
 }
-function paintLogin(){ const g = $('#loginbox'); if(g) g.innerHTML = `<div class="muted" style="margin-bottom:12px">${t('gateNote')}</div>${loginForm()}`; paintCloud(); }
+function paintLogin(){ const g = $('#loginbox'); if(g) g.innerHTML = `<div class="muted" style="margin-bottom:12px">${t(PHONE_OTP?'gateNote':'gateNoteG')}</div>${loginForm()}`; paintCloud(); }
 let rsTimer = null;
 function tickResend(){ clearInterval(rsTimer); rsTimer = setInterval(() => {
   if(LOGIN.step!=='code'){ clearInterval(rsTimer); return; }
@@ -291,13 +313,16 @@ async function doSendCode(again){
   catch(e){ LOGIN = {...LOGIN, busy:false, err:1, msg:authMsg(e), down:/operation-not-allowed|billing|app-not-authorized|invalid-api-key|internal-error/.test(e && e.code || '')}; }
   paintLogin(); setTimeout(()=>$('#lc')?.focus(), 50);
 }
+async function doGoogle(){
+  if(LOGIN.busy) return; LOGIN = {...LOGIN, busy:true, msg:'', err:0}; paintLogin();
+  try{ await Cloud.google(); LOGIN.busy = false; }
+  catch(e){ const m = authMsg(e); LOGIN = {...LOGIN, busy:false, err:m?1:0, msg:m, down:!!m && !/needNet/.test(m)}; paintLogin(); }
+}
 async function doVerify(){
   const code = v('lc').replace(/\D/g,''); if(code.length < 6 || LOGIN.busy) return $('#lc')?.focus();
   LOGIN.busy = true; LOGIN.msg = ''; paintLogin(); const i = $('#lc'); if(i) i.value = code;
   try{
-    await Cloud.verify('+91'+LOGIN.phone, code); localStorage.removeItem('nk_gate_skip');
-    LOGIN = {step: S.settings.shopName ? 'phone' : 'shop', phone:'', busy:false, msg:'', err:0, until:0};
-    toast(t('loginDone')); render();
+    await Cloud.verify('+91'+LOGIN.phone, code);
   }catch(e){ LOGIN.busy = false; LOGIN.err = 1; LOGIN.msg = authMsg(e); paintLogin(); const j = $('#lc'); if(j){ j.value=''; j.focus(); } }
 }
 function skipGate(){ localStorage.setItem('nk_gate_skip', '1'); LOGIN = {step:'phone', phone:'', busy:false, msg:'', err:0, until:0}; render(); }

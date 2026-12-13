@@ -1,11 +1,13 @@
 # Login + cloud backup setup
 
-Login is by **mobile number + OTP** through **Firebase Authentication** (Google).
+Login is by **Google account** (free) through **Firebase Authentication**. Mobile OTP is built in too,
+but needs Firebase's paid Blaze plan for SMS: after adding billing, set `PHONE_OTP = true` in `cloud.js`.
 The khata is backed up to **Supabase**, which accepts the Firebase login.
 
 Already done for the live app (Firebase project `nirmaan-khata-62aec`, Supabase project `ptbapkaeohhamcwmdzab`):
 
 1. **Firebase** (console.firebase.google.com):
+   - Authentication → Sign-in method → **Google**: Enabled (public name "Nirmaan Khata").
    - Authentication → Sign-in method → **Phone**: Enabled. Test number `+91 99999 11111`, code `123456` (no SMS sent).
    - Authentication → Settings → **Authorized domains**: `mukundkeshri6-creator.github.io` added (localhost is there by default).
    - Authentication → Settings → **SMS region policy**: Allow → India only.
