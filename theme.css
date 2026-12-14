@@ -218,3 +218,10 @@ tr:last-child td{border-bottom:0}
   .brandbox{border-radius:16px;padding:12px;background:#fcfcfb}
 }
 .act > .ic{display:none}
+
+/* statement sheet */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sgrid>div{background:var(--line2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+.sgrid span{font-size:12.5px;color:var(--muted);font-weight:500}.sgrid b{font-size:18px;font-variant-numeric:tabular-nums}
+.sgrid .hl{background:var(--accent-soft)}.sgrid .hl b{color:#c2410c}
+#rlist .it{gap:10px}#rlist .btn.sm{flex-shrink:0}

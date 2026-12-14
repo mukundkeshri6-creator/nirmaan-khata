@@ -173,6 +173,7 @@ body.gate main{max-width:440px;margin:0 auto;padding:24px 16px 40px!important}
 </style>
 <link rel="stylesheet" href="theme.css">
 <script src="icons.js"></script>
+<script src="statement.js"></script>
 </head>
 <body>
 <div class="app">
@@ -1128,9 +1129,10 @@ function khata(){
   return hdr('📒 '+t('khata'), `<button class="btn acc sm" onclick="partyForm('${KT}')">${KT==='customer'?t('addCustomer'):t('addSupplier')}</button>`) + `
   <div class="tabs"><button class="tab ${KT==='customer'?'on':''}" onclick="KT='customer';render()">${t('customers')}</button><button class="tab ${KT==='supplier'?'on':''}" onclick="KT='supplier';render()">${t('suppliers')}</button></div>
   <input placeholder="🔍 ${t('search')}" value="${esc(KQ)}" oninput="KQ=this.value;clearTimeout(window._kq);window._kq=setTimeout(()=>{render();const i=$('main input');i.focus();i.setSelectionRange(99,99)},250)" style="margin-bottom:12px">
+  ${KT==='customer'?(()=>{ const due=S.parties.filter(p=>p.type==='customer'&&balOf(p.id)>0.5); return due.length?`<div class="duecard" onclick="remindAll()"><div class="ico">${ic('bell')}</div><div class="grow"><div class="k">${due.length} ${LL('ग्राहकों पर बकाया','customers owe you')}</div><div style="font-weight:700;font-size:16px">${LL('सबको WhatsApp पर याद दिलाएँ','Remind everyone on WhatsApp')}</div></div><span class="chev">${ic('chev')}</span></div>`:''; })():''}
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="muted">${list.length} ${t(KT==='customer'?'customers':'suppliers')}</span><b class="${sum>0?'tred':'tgreen'}">${rs(Math.abs(sum))} ${sum>0?t('lena'):sum<0?t('dena'):''}</b></div>
   ${list.length?`<div class="list">${list.map(({p,b})=>{ const lp=[...S.txns].filter(x=>x.party===p.id&&(x.type==='payin'||x.type==='payout')).sort((a,c)=>c.date.localeCompare(a.date))[0];
-    return `<div class="it" onclick="go('party/${p.id}')"><div class="av">${esc(ini(p.name))}</div><div class="grow"><div class="ellip"><b>${esc(p.name)}</b></div><div class="muted ellip">${esc(p.phone||'')} ${p.address?'· '+esc(p.address):''}${lp?` · ${t('lastPay')} ${fd(lp.date)}`:''}</div></div>
+    return `<div class="it" onclick="go('party/${p.id}')"><div class="av">${esc(ini(p.name))}</div><div class="grow"><div class="ellip"><b>${esc(p.name)}</b></div><div class="muted ellip">${esc(p.phone||'')} ${p.address?'· '+esc(p.address):''}${lp?` · ${t('lastPay')} ${fd(lp.date)}`:''}</div>${p.type==='customer'&&b>0.5?`<div class="sb tred" style="font-size:12.5px">${dueTxt(dueSince(p.id))}</div>`:''}</div>
     <div class="r"><b class="${b>0.5?'tred':b<-0.5?'tgreen':''}">${rs(Math.abs(b))}</b><div class="muted">${b>0.5?t('lena'):b<-0.5?t('dena'):''}</div></div></div>`}).join('')}</div>`:`<div class="empty">${t('noData')}</div>`}</div>`;
 }
 function partyForm(type, id, fromBill){
@@ -1186,7 +1188,7 @@ function party(id){
   <div class="pbal ${cls}">
     <div class="row" style="gap:12px;flex-wrap:nowrap"><div class="av">${esc(ini(p.name))}</div>
       <div class="grow"><div class="k">${b>0.5?t('lena'):b<-0.5?t('dena'):t('balance')}</div><div class="v">${rs(Math.abs(b))}</div></div></div>
-    <div class="meta">${p.phone?`<span>${ic('phone')} ${esc(p.phone)}</span>`:`<span>${t('noPhone')}</span>`}${p.address?`<span>${ic('pin')} ${esc(p.address)}</span>`:''}${lastPay?`<span>${ic('clock')} ${t('lastPay')}: ${fd(lastPay.x.date)}</span>`:''}${p.note?`<span>${esc(p.note)}</span>`:''}</div>
+    <div class="meta">${p.phone?`<span>${ic('phone')} ${esc(p.phone)}</span>`:`<span>${t('noPhone')}</span>`}${p.address?`<span>${ic('pin')} ${esc(p.address)}</span>`:''}${lastPay?`<span>${ic('clock')} ${t('lastPay')}: ${fd(lastPay.x.date)}</span>`:''}${p.type==='customer'&&b>0.5?`<span class="tred">${ic('alert')} ${dueTxt(dueSince(id))}</span>`:''}${p.remindedAt?`<span>${ic('bell')} ${LL('याद भेजी','Reminded')} ${fd(p.remindedAt)}</span>`:''}${p.note?`<span>${esc(p.note)}</span>`:''}</div>
   </div>
   <div class="pmain">
     ${p.type==='customer'?`<button class="btn acc" onclick="newDraft('sale');D.party='${id}';go('sale')">${ic('receipt')} ${t('newBill')}</button><button class="btn green" onclick="quickPay('${id}','in')">${ic('in')} ${t('payIn')}</button>`
@@ -1194,7 +1196,7 @@ function party(id){
   </div>
   <div class="acts">
     ${p.phone?`<a class="act c3" href="tel:${esc(p.phone)}" style="text-decoration:none"><span class="ico">${ic('phone')}</span>${t('call')}</a>`:''}
-    <button class="act c3" onclick="sendHisab('${id}')"><span class="ico">${ic('message')}</span>${t('statement')}</button>
+    <button class="act c3" onclick="stmtSheet('${id}')"><span class="ico">${ic('receipt')}</span>${LL('हिसाब PDF','Statement')}</button>
     ${b>0.5?`<button class="act c4" onclick="remind('${id}')"><span class="ico">${ic('bell')}</span>${t('reminder')}</button>`:''}
     <button class="act c2" onclick="printLedger('${id}')"><span class="ico">${ic('printer')}</span>${t('printLedger')}</button>
     <button class="act c5" onclick="partyPhoto('${id}')"><span class="ico">${ic('camera')}</span>${t('addPhoto')}</button>
@@ -1220,11 +1222,6 @@ function hisabText(id){
     `\n\n*${b>0?t('lena'):b<0?t('dena'):t('balance')}: ${rs(Math.abs(b))}*\n${t('thanks')}`;
 }
 function sendHisab(id){ wa(PT(id).phone, hisabText(id)); }
-function remind(id){ const p=PT(id), b=balOf(id), s=S.settings;
-  const txt = s.lang==='hi'
-    ? `नमस्ते ${p.name} जी,\n${s.shopName||''} में आपका बकाया *${rs(b)}* है। कृपया जल्द भुगतान करें।\nधन्यवाद 🙏`
-    : `Hello ${p.name},\nYour pending balance at ${s.shopName||'our shop'} is *${rs(b)}*. Kindly clear it at the earliest.\nThank you 🙏`;
-  wa(p.phone, txt); }
 function printLedger(id){
   const p = PT(id), s = S.settings, rows = ledgerRows(id), b = balOf(id);
   $('#print').innerHTML = `<div class="bill"><div class="bh"><b>${esc(s.shopName||t('app'))}</b><div>${esc(s.address)} ${s.phone?'· '+esc(s.phone):''}</div></div>
@@ -1471,6 +1468,7 @@ function settings(){
     <div class="f"><label>${t('gstin')}</label><input id="sg" value="${esc(s.gstin)}" maxlength="15" style="text-transform:uppercase" placeholder="10ABCDE1234F1Z5"></div>
     <div class="f"><label>${t('gstDefLabel')}</label><select id="sgd"><option value="0" ${!s.gstDef?'selected':''}>${t('plainBill')}</option><option value="1" ${s.gstDef?'selected':''}>${t('gstBill')}</option></select></div>
     <div class="f"><label>${t('gstInclLabel')}</label><select id="sgi"><option value="1" ${s.gstIncl!==false?'selected':''}>${t('gstIncl')}</option><option value="0" ${s.gstIncl===false?'selected':''}>${t('gstExcl')}</option></select></div>
+    <div class="f"><label>${LL('UPI ID (पैसे लेने के लिए)','UPI ID (to receive money)')}</label><input id="su" value="${esc(s.upi||'')}" placeholder="dukan@okaxis" autocapitalize="off"></div>
     <div class="f"><label>${t('billNo')} (next)</label><input id="sb" type="number" value="${s.nextBill||1}"></div>
     <div class="f"><label>${t('language')}</label><select id="sl"><option value="hi" ${s.lang==='hi'?'selected':''}>हिंदी</option><option value="en" ${s.lang==='en'?'selected':''}>English</option></select></div>
   </div><div class="row end" style="margin-top:14px"><button class="btn acc" onclick="saveSettings()">${t('save')}</button></div></div>
@@ -1479,7 +1477,7 @@ function settings(){
     <button class="btn ghost" onclick="loadSample()">${t('loadSample')}</button><button class="btn ghost" style="color:var(--red)" onclick="clearAll()">${t('clearAll')}</button></div></div>
   ${window._ip?`<div class="card"><button class="btn acc" onclick="_ip.prompt()">📲 ${t('install')}</button></div>`:''}`;
 }
-function saveSettings(){ Object.assign(S.settings,{shopName:v('sn').trim(),phone:v('sp').trim(),address:v('sa').trim(),gstin:v('sg').trim().toUpperCase(),gstDef:v('sgd')==='1',gstIncl:v('sgi')!=='0',nextBill:Math.max(1,parseInt(v('sb'))||1),lang:v('sl')});
+function saveSettings(){ Object.assign(S.settings,{shopName:v('sn').trim(),phone:v('sp').trim(),address:v('sa').trim(),gstin:v('sg').trim().toUpperCase(),upi:v('su').trim(),gstDef:v('sgd')==='1',gstIncl:v('sgi')!=='0',nextBill:Math.max(1,parseInt(v('sb'))||1),lang:v('sl')});
   document.documentElement.lang=S.settings.lang; save(); toast(t('saved')); render(); }
 const toDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 async function backup(){
