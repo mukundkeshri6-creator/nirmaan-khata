@@ -175,6 +175,7 @@ body.gate main{max-width:440px;margin:0 auto;padding:24px 16px 40px!important}
 <script src="icons.js"></script>
 <script src="statement.js"></script>
 <script src="gst.js"></script>
+<script src="printer.js"></script>
 </head>
 <body>
 <div class="app">
@@ -810,7 +811,7 @@ function saveBill(){
   if(D.type==='sale'){ x.bill = S.settings.nextBill || 1; S.settings.nextBill = x.bill + 1; }
   S.txns.push(x); save(); toast(t('saved'));
   const type = D.type; newDraft(type);
-  if(type==='sale'){ render(); showBill(x.id); }
+  if(type==='sale'){ render(); showBill(x.id); autoPrint(x.id); }
   else { go('stock'); setTimeout(()=>toast(x.items.map(i=>{const p=P(i.pid); return p?`${p.name}: ${stockPlain(p,stockOf(p.id))}`:''}).join(' · ')), 1900); }
 }
 
@@ -964,6 +965,7 @@ function qsSave(){
   toast(`${t('saved')} · ` + items.map(i=>{ const p=P(i.pid); return `${p.name}: ${stockPlain(p,stockOf(p.id))}`; }).join(' · '));
   if(x.party && !QS.cash){ go('party/'+x.party); setTimeout(()=>{ if(sale) showBill(x.id); }, 60); }
   else { render(); if(sale && x.party) showBill(x.id); }
+  if(sale) autoPrint(x.id);
 }
 
 /* printable bill, bill image, WhatsApp */
@@ -1013,7 +1015,7 @@ function showBill(id){
   PH_CTX = {phone:p?.phone, text:`${S.settings.shopName||''} ${x.bill?'#'+x.bill:''}`};
   modal(billHTML(x) + (x.photos?.length?`<div class="thumbs" style="margin-top:10px">${thumbs(x.photos)}</div>`:'') +
     `<div class="row end" style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">${t('close')}</button>
-    <button class="btn ghost" onclick="printBill('${id}')">🖨 ${t('print')}</button><button class="btn ghost" onclick="waBill('${id}')">💬 ${t('billText')}</button>
+    <button class="btn acc" onclick="printReceipt('${id}')">🧾 ${LL('रसीद','Receipt')}</button><button class="btn ghost" onclick="printBill('${id}')">🖨 A4</button><button class="btn ghost" onclick="waBill('${id}')">💬 ${t('billText')}</button>
     <button class="btn green" onclick="sendBillImage('${id}')">🖼 ${t('billImage')}</button></div>` +
     (needsEwb(x) ? `<button class="btn ghost wide" style="margin-top:10px" onclick="ewbForm('${id}')">🚚 ${LL('ई-वे बिल फाइल (JSON)','E-way bill file (JSON)')}</button>` : ''));
 }
@@ -1475,6 +1477,7 @@ function settings(){
     <div class="f"><label>${t('billNo')} (next)</label><input id="sb" type="number" value="${s.nextBill||1}"></div>
     <div class="f"><label>${t('language')}</label><select id="sl"><option value="hi" ${s.lang==='hi'?'selected':''}>हिंदी</option><option value="en" ${s.lang==='en'?'selected':''}>English</option></select></div>
   </div><div class="row end" style="margin-top:14px"><button class="btn acc" onclick="saveSettings()">${t('save')}</button></div></div>
+  ${printerCard()}
   <div class="card"><h3>💾 ${t('backup')}</h3><div class="muted" style="margin-bottom:10px">${t('backupNote')}</div>
     <div class="row"><button class="btn" onclick="backup()">⬇ ${t('backup')}</button><label class="btn ghost">⬆ ${t('restore')}<input type="file" accept=".json" style="display:none" onchange="restore(this.files[0])"></label>
     <button class="btn ghost" onclick="loadSample()">${t('loadSample')}</button><button class="btn ghost" style="color:var(--red)" onclick="clearAll()">${t('clearAll')}</button></div></div>
