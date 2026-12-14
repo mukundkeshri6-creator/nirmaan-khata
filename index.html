@@ -174,6 +174,7 @@ body.gate main{max-width:440px;margin:0 auto;padding:24px 16px 40px!important}
 <link rel="stylesheet" href="theme.css">
 <script src="icons.js"></script>
 <script src="statement.js"></script>
+<script src="gst.js"></script>
 </head>
 <body>
 <div class="app">
@@ -1013,7 +1014,8 @@ function showBill(id){
   modal(billHTML(x) + (x.photos?.length?`<div class="thumbs" style="margin-top:10px">${thumbs(x.photos)}</div>`:'') +
     `<div class="row end" style="margin-top:16px"><button class="btn ghost" onclick="closeModal()">${t('close')}</button>
     <button class="btn ghost" onclick="printBill('${id}')">🖨 ${t('print')}</button><button class="btn ghost" onclick="waBill('${id}')">💬 ${t('billText')}</button>
-    <button class="btn green" onclick="sendBillImage('${id}')">🖼 ${t('billImage')}</button></div>`);
+    <button class="btn green" onclick="sendBillImage('${id}')">🖼 ${t('billImage')}</button></div>` +
+    (needsEwb(x) ? `<button class="btn ghost wide" style="margin-top:10px" onclick="ewbForm('${id}')">🚚 ${LL('ई-वे बिल फाइल (JSON)','E-way bill file (JSON)')}</button>` : ''));
 }
 function printBill(id){ const x=S.txns.find(y=>y.id===id); $('#print').innerHTML = billHTML(x); window.print(); }
 function wa(phone, text){
@@ -1431,6 +1433,7 @@ function reports(){
     <div class="stat ${profit<0?'red':'green'}"><div class="k">${t('profit')}</div><div class="v">${rs(profit)}</div></div>
   </div>
   <div class="card"><h3>${t('productWise')}</h3>${soldTable(sales)}<div class="hint">${t('profitNote')}</div></div>
+  ${S.settings.gstin || S.txns.some(x=>x.gst) ? gstFilesCard() : ''}
   ${S.settings.gstin || list.some(x=>x.gst) ? gstReport(list) : ''}
   <div class="sec"><h3>${t('topUdhaar')}</h3></div><div class="tl">${topDues(15)}</div>`;
 }
