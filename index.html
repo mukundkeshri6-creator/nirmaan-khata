@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2b2a27">
+<meta name="theme-color" content="#f3f2ef">
 <title>Nirmaan Khata</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/mukta-400-devanagari.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/mukta.css">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
@@ -169,6 +171,8 @@ body.gate main{max-width:440px;margin:0 auto;padding:24px 16px 40px!important}
 .gbtn{background:#fff;color:#222;border:1px solid var(--line);display:flex;align-items:center;gap:10px;font-weight:600}.gbtn svg{flex-shrink:0}
 .linkbtn{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:6px 0}
 </style>
+<link rel="stylesheet" href="theme.css">
+<script src="icons.js"></script>
 </head>
 <body>
 <div class="app">
@@ -535,17 +539,17 @@ async function shareBlob(blob, name, text, phone){
 async function sharePhoto(id){ const b = await idb.get('photos', id); shareBlob(b, id+'.jpg', PH_CTX?.text || S.settings.shopName, PH_CTX?.phone); }
 
 /* ======================= shell ======================= */
-const NAV = [['home','🏠'],['sale','🧾'],['khata','📒'],['stock','📦'],['daybook','📅'],['reports','📊'],['settings','⚙️']];
+const NAV = [['home','home'],['sale','receipt'],['khata','book'],['stock','package'],['daybook','calendar'],['reports','chart'],['settings','settings']];
 function shell(route){
   $('#side').innerHTML = `<div class="logo"><img src="icon.svg" alt="">${t('app')}</div>` +
-    NAV.map(([r,i]) => `<a href="#/${r}" class="${route===r||(r==='khata'&&route==='party')?'on':''}"><span>${i}</span>${r==='sale'?t('newBill'):t(r)}</a>`).join('') +
-    `<div class="sp"></div><a href="#/purchase" class="${route==='purchase'?'on':''}"><span>🚚</span>${t('purchase')}</a><a href="#/expense" class="${route==='expense'?'on':''}"><span>💸</span>${t('expense')}</a>`;
-  const bn = [['home','🏠',t('home')],['khata','📒',t('khata')],['sale','+',t('newBill')],['stock','📦',t('stock')],['more','☰',t('more')]];
+    NAV.map(([r,i]) => `<a href="#/${r}" class="${route===r||(r==='khata'&&route==='party')?'on':''}"><span>${ic(i)}</span>${r==='sale'?t('newBill'):t(r)}</a>`).join('') +
+    `<div class="sp"></div><a href="#/purchase" class="${route==='purchase'?'on':''}"><span>${ic('truck')}</span>${t('purchase')}</a><a href="#/expense" class="${route==='expense'?'on':''}"><span>${ic('wallet')}</span>${t('expense')}</a>`;
+  const bn = [['home','home',t('home')],['khata','book',t('khata')],['sale','plus',t('newBill')],['stock','package',t('stock')],['more','grid',t('more')]];
   const moreOn = ['daybook','reports','settings','purchase','expense','more','pay','account'].includes(route);
-  $('#bnav').innerHTML = bn.map(([r,i,l]) => `<a href="#/${r}" class="${r==='sale'?'bill ':''}${route===r||(r==='more'&&moreOn)||(r==='khata'&&route==='party')?'on':''}"><span class="i">${i}</span>${l}</a>`).join('');
+  $('#bnav').innerHTML = bn.map(([r,i,l]) => `<a href="#/${r}" class="${r==='sale'?'bill ':''}${route===r||(r==='more'&&moreOn)||(r==='khata'&&route==='party')?'on':''}"><span class="i">${ic(i)}</span>${l}</a>`).join('');
 }
-function hdr(title, extra=''){
-  return `<div class="top"><h1 class="ellip">${title}</h1>${extra}${cloudPill()}<button class="langbtn" onclick="toggleLang()">${S.settings.lang==='hi'?'English':'हिंदी'}</button></div>`;
+function hdr(title, extra='', sub=''){
+  return `<div class="top"><h1 class="grow"><span class="ellip" style="display:block">${title}</span>${sub?`<span class="sub ellip">${sub}</span>`:''}</h1>${extra}<div class="tbtns">${cloudPill()}<button class="ibtn" onclick="toggleLang()" title="${S.settings.lang==='hi'?'English':'हिंदी'}">${S.settings.lang==='hi'?'En':'हि'}</button></div></div>`;
 }
 function toggleLang(){ S.settings.lang = S.settings.lang==='hi'?'en':'hi'; document.documentElement.lang=S.settings.lang; save(); render(); }
 function go(r){ location.hash = '#/'+r; }
@@ -560,7 +564,17 @@ function render(){
   $('#main').innerHTML = (V[route]||home)();
   if(route==='sale'||route==='purchase') drawItems();
   if(route==='pay') payBal();
-  hydratePhotos();
+  hydratePhotos(); respTables($('#main'));
+}
+/* phone: each table row becomes a small card; every cell gets its column name as a label */
+function respTables(root){
+  root.querySelectorAll('table:not(.nw):not(.led):not(.rt)').forEach(tb => {
+    if(tb.closest('.bill,#print,.md')) return;
+    const head = [...tb.rows].find(r => r.querySelector('th')); if(!head) return;
+    const names = [...head.cells].map(c => c.textContent.trim());
+    tb.classList.add('rt'); head.classList.add('rth');
+    for(const r of tb.rows){ if(r===head) continue; [...r.cells].forEach((c,i) => { if(names[i] && i>0) c.dataset.l = names[i]; }); }
+  });
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
 
@@ -576,33 +590,63 @@ function home(){
   const low = S.products.filter(p => num(p.low) && stockOf(p.id) <= num(p.low));
   const tp = profitOf(tx), mp = profitOf(mtx);
   const welcome = !S.settings.shopName ? `<div class="card" style="background:var(--accent-soft)"><b>${t('welcome')}</b><div class="row" style="margin-top:10px"><a class="btn acc" href="#/settings">${t('start')}</a><button class="btn ghost" onclick="loadSample()">${t('loadSample')}</button></div></div>` : '';
-  return hdr(S.settings.shopName || t('app')) + welcome + `
-  <div class="grid g4" style="margin-bottom:12px">
-    <div class="stat hero"><div class="k">${t('todaySale')}</div><div class="v">${rs(sumSale(tx))}</div></div>
-    <div class="stat green"><div class="k">${t('todayProfit')}</div><div class="v">${rs(tp)}</div></div>
-    <div class="stat green"><div class="k">${t('todayCollected')}</div><div class="v">${rs(coll)}</div></div>
-    <div class="stat red"><div class="k">${t('totalLena')}</div><div class="v">${rs(lena)}</div></div>
+  const L = (h,e) => S.settings.lang==='hi' ? h : e, hr = new Date().getHours();
+  const greet = hr<12 ? L('सुप्रभात','Good morning') : hr<17 ? L('नमस्ते','Good afternoon') : L('शुभ संध्या','Good evening');
+  const nDue = S.parties.filter(p=>balOf(p.id)>0.5).length;
+  const sold = tx.filter(x=>x.type==='sale');
+  return hdr(S.settings.shopName || t('app'), '', `${greet} · ${fd(d)}`) + welcome + `
+  <div class="hero">
+    <div class="k">${ic('trend')} ${t('todaySale')}</div>
+    <div class="v">${rs(sumSale(tx))}</div>
+    <div class="row3">
+      <div class="mini"><div class="k">${t('todayProfit')}</div><div class="n ${tp<0?'down':'up'}">${rs(tp)}</div></div>
+      <div class="mini"><div class="k">${t('todayCollected')}</div><div class="n">${rs(coll)}</div></div>
+    </div>
   </div>
-  <div class="grid g4" style="margin-bottom:14px">
-    <div class="stat sm"><div class="k">${t('monthSale')}</div><div class="v">${rs(sumSale(mtx))}</div></div>
-    <div class="stat sm ${mp<0?'red':'green'}"><div class="k">${t('monthProfit')}</div><div class="v">${rs(mp)}</div></div>
-    <div class="stat sm"><div class="k">${t('totalDena')}</div><div class="v">${rs(dena)}</div></div>
-    <div class="stat sm"><div class="k">${t('value')}</div><div class="v">${rs(val)}</div></div>
+  <div class="duecard" onclick="go('khata')">
+    <div class="ico">${ic('book')}</div>
+    <div><div class="k">${t('totalLena')}</div><div class="n">${rs(lena)}</div>${nDue?`<div class="muted">${nDue} ${L('ग्राहकों से','customers')}</div>`:''}</div>
+    <span class="chev">${ic('chev')}</span>
   </div>
-  <div class="quick">
-    <button class="qb main" onclick="quickSale()"><span class="i">⚡</span>${t('quickSale')}</button>
-    <button class="qb main" onclick="go('sale')"><span class="i">🧾</span>${t('newBill')}</button>
-    <button class="qb" onclick="quickSale(null,'payin')"><span class="i">💰</span>${t('payIn')}</button>
-    <button class="qb" onclick="quickSale(null,'purchase')"><span class="i">🚚</span>${t('purchase')}</button>
-    <button class="qb" onclick="quickSale(null,'payout')"><span class="i">📤</span>${t('payOut')}</button>
-    <button class="qb" onclick="quickSale(null,'expense')"><span class="i">💸</span>${t('expense')}</button>
+  <button class="fatafat" onclick="quickSale()"><span class="ico">${ic('zap')}</span><span><b>${t('quickSale')}</b><small>${L('बिक्री, खरीद, पैसा, खर्चा — एक जगह','Sale, purchase, money, expense — one place')}</small></span><span class="chev">${ic('chev')}</span></button>
+  <div class="acts">
+    <button class="act c1" onclick="go('sale')"><span class="ico">${ic('receipt')}</span>${t('newBill')}</button>
+    <button class="act c3" onclick="quickSale(null,'payin')"><span class="ico">${ic('in')}</span>${t('payIn')}</button>
+    <button class="act c2" onclick="quickSale(null,'purchase')"><span class="ico">${ic('truck')}</span>${t('purchase')}</button>
+    <button class="act c4" onclick="quickSale(null,'payout')"><span class="ico">${ic('out')}</span>${t('payOut')}</button>
+    <button class="act c5" onclick="quickSale(null,'expense')"><span class="ico">${ic('wallet')}</span>${t('expense')}</button>
   </div>
-  <div class="card"><h3>🧱 ${t('soldToday')}</h3>${soldTable(tx.filter(x=>x.type==='sale'))}</div>
-  <div class="grid g2 st">
-    <div class="card"><h3>⚠️ ${t('lowStock')}</h3>${low.length ? `<table class="nw">${low.map(p=>`<tr><td>${esc(p.name)}</td><td class="r tred">${stockTxt(p,stockOf(p.id))}</td></tr>`).join('')}</table>` : `<div class="muted">${t('noLow')}</div>`}</div>
-    <div class="card"><h3>📒 ${t('topUdhaar')}</h3>${topDues(5)}</div>
+  <div class="sec"><h3>${L('इस महीने','This month')}</h3><a href="#/reports">${t('reports')} ›</a></div>
+  <div class="mgrid">
+    <div class="stat"><div class="k">${t('monthSale')}</div><div class="v">${rs(sumSale(mtx))}</div></div>
+    <div class="stat ${mp<0?'red':'green'}"><div class="k">${t('monthProfit')}</div><div class="v">${rs(mp)}</div></div>
+    <div class="stat"><div class="k">${t('totalDena')}</div><div class="v">${rs(dena)}</div></div>
+    <div class="stat"><div class="k">${t('value')}</div><div class="v">${rs(val)}</div></div>
   </div>
-  <div class="card"><h3>${t('recent')} <span class="muted">· ${t('cashToday')}: <b class="${net<0?'tred':'tgreen'}">${rs(net)}</b></span></h3>${txTable(sortedTx().slice(0,8), true)}</div>`;
+  ${low.length ? `<div class="sec"><h3>${t('lowStock')}</h3><a href="#/stock">${t('stock')} ›</a></div>
+  <div class="tl">${low.map(p=>`<div class="it go" onclick="go('stock')"><div class="ti payout">${ic('alert')}</div><div class="grow nm ellip">${esc(p.name)}</div><span class="lowtag">${stockTxt(p,stockOf(p.id))}</span></div>`).join('')}</div>` : ''}
+  <div class="sec"><h3>${t('soldToday')}</h3></div>
+  <div class="tl">${soldList(sold)}</div>
+  <div class="sec"><h3>${t('topUdhaar')}</h3><a href="#/khata">${L('सब देखें','See all')} ›</a></div>
+  <div class="tl">${topDues(5)}</div>
+  <div class="sec"><h3>${t('recent')}</h3><span class="muted">${t('cashToday')}: <b class="${net<0?'tred':'tgreen'}">${rs(net)}</b></span></div>
+  <div class="tl">${txList(sortedTx().slice(0,8))}</div>`;
+}
+function soldList(sales){
+  const by = {};
+  for(const x of sales) for(const i of x.items){ by[i.pid] ||= {qty:0,amt:0,pr:0}; by[i.pid].qty+=num(i.qty); by[i.pid].amt+=itemAmt(i); by[i.pid].pr+=itemProfit(i); }
+  const rows = Object.entries(by).sort((a,b)=>b[1].amt-a[1].amt);
+  if(!rows.length) return `<div class="empty">${t('noData')}</div>`;
+  return rows.map(([k,v])=>{ const p=P(k); return `<div class="it"><div class="ti sale">${ic('bricks')}</div><div class="grow"><div class="nm ellip">${esc(p?.name||'?')}</div><div class="sb">${p?stockTxt(p,v.qty):q(v.qty)}</div></div><div class="am">${rs(v.amt)}<div class="sb ${v.pr<0?'tred':'tgreen'}">${t('profit')} ${rs(v.pr)}</div></div></div>`; }).join('');
+}
+const TX_IC = {sale:'receipt',purchase:'truck',payin:'in',payout:'out',expense:'wallet',adjust:'package',note:'camera'};
+function txName(x){ return {sale:t('sale'),purchase:t('purchase'),payin:t('received2'),payout:t('paidTo'),expense:t('expense'),adjust:t('adjustE'),note:t('photo')}[x.type]; }
+function txList(list){
+  if(!list.length) return `<div class="empty">${t('noData')}</div>`;
+  return list.map(x=>{ const amt = x.total ?? x.amount ?? 0, i=moneyIn(x), o=moneyOut(x), tm=tmOf(x);
+    const sub = [txName(x) + (x.bill?' #'+x.bill:''), fd(x.date) + (tm?' · '+tm:'')].join(' · ');
+    const mv = i>0 ? `<div class="sb amt-in">+${rs(i)}</div>` : o>0 ? `<div class="sb amt-out">−${rs(o)}</div>` : '';
+    return `<div class="it ${x.items?'go':''}" ${x.items?`onclick="showBill('${x.id}')"`:''}><div class="ti ${x.type}">${ic(TX_IC[x.type]||'receipt')}</div><div class="grow"><div class="nm ellip">${txWho(x)}${x.photos?.length?' '+ic('camera'):''}</div><div class="sb ellip">${sub}</div></div><div class="am">${['adjust','note'].includes(x.type)?'':rs(amt)}${mv}</div></div>`; }).join('');
 }
 function soldTable(sales){
   const by = {};
@@ -614,8 +658,8 @@ function soldTable(sales){
 }
 function topDues(n){
   const arr = S.parties.map(p=>({p,b:balOf(p.id)})).filter(x=>x.b>0.5).sort((a,b)=>b.b-a.b).slice(0,n);
-  if(!arr.length) return `<div class="muted">${t('noData')}</div>`;
-  return `<div class="list">${arr.map(({p,b})=>`<div class="it" onclick="go('party/${p.id}')"><div class="av">${esc(ini(p.name))}</div><div class="grow ellip">${esc(p.name)}</div><b class="tred">${rs(b)}</b></div>`).join('')}</div>`;
+  if(!arr.length) return `<div class="empty">${t('noData')}</div>`;
+  return arr.map(({p,b})=>`<div class="it go" onclick="go('party/${p.id}')"><div class="av">${esc(ini(p.name))}</div><div class="grow"><div class="nm ellip">${esc(p.name)}</div>${p.phone?`<div class="sb">${esc(p.phone)}</div>`:''}</div><div class="am tred">${rs(b)}</div></div>`).join('');
 }
 function txLabel(x){
   return {sale:'🧾 '+t('sale'),purchase:'🚚 '+t('purchase'),payin:'💰 '+t('received2'),payout:'📤 '+t('paidTo'),expense:'💸 '+t('expense'),adjust:'📦 '+t('adjustE'),note:'📷 '+t('photo')}[x.type];
@@ -1137,17 +1181,23 @@ function party(id){
   const b = balOf(id), rows = ledgerRows(id).reverse();
   const lastPay = rows.find(r=>r.x.type==='payin'||r.x.type==='payout');
   PH_CTX = {phone:p.phone, text:S.settings.shopName||''};
-  return hdr(esc(p.name), `<button class="btn ghost sm" onclick="partyForm('${p.type}','${id}')">✏️ ${t('edit')}</button>`) + `
-  <div class="balbar ${b>0.5?'red':b<-0.5?'green':'zero'}"><div class="muted">${b>0.5?t('lena'):b<-0.5?t('dena'):t('balance')}</div><div class="v">${rs(Math.abs(b))}</div>
-    <div class="muted">${p.phone?'📞 '+esc(p.phone):t('noPhone')}${p.address?' · 📍 '+esc(p.address):''}${lastPay?` · ${t('lastPay')}: ${fd(lastPay.x.date)}`:''}${p.note?' · '+esc(p.note):''}</div></div>
-  <div class="row" style="margin-bottom:14px">
-    ${p.type==='customer'?`<button class="btn acc" onclick="newDraft('sale');D.party='${id}';go('sale')">🧾 ${t('newBill')}</button><button class="btn green" onclick="quickPay('${id}','in')">💰 ${t('payIn')}</button>`
-     :`<button class="btn acc" onclick="newDraft('purchase');D.party='${id}';go('purchase')">🚚 ${t('purchase')}</button><button class="btn red" onclick="quickPay('${id}','out')">📤 ${t('payOut')}</button>`}
-    <button class="btn ghost" onclick="partyPhoto('${id}')">${t('addPhoto')}</button>
-    <button class="btn ghost" onclick="sendHisab('${id}')">📲 ${t('statement')}</button>
-    ${b>0.5?`<button class="btn ghost" onclick="remind('${id}')">🔔 ${t('reminder')}</button>`:''}
-    <button class="btn ghost" onclick="printLedger('${id}')">🖨 ${t('printLedger')}</button>
-    ${p.phone?`<a class="btn ghost" href="tel:${esc(p.phone)}">📞 ${t('call')}</a>`:''}
+  const cls = b>0.5?'red':b<-0.5?'green':'zero';
+  return hdr(esc(p.name), `<button class="ibtn" onclick="partyForm('${p.type}','${id}')" title="${t('edit')}">${ic('pencil')}</button>`) + `
+  <div class="pbal ${cls}">
+    <div class="row" style="gap:12px;flex-wrap:nowrap"><div class="av">${esc(ini(p.name))}</div>
+      <div class="grow"><div class="k">${b>0.5?t('lena'):b<-0.5?t('dena'):t('balance')}</div><div class="v">${rs(Math.abs(b))}</div></div></div>
+    <div class="meta">${p.phone?`<span>${ic('phone')} ${esc(p.phone)}</span>`:`<span>${t('noPhone')}</span>`}${p.address?`<span>${ic('pin')} ${esc(p.address)}</span>`:''}${lastPay?`<span>${ic('clock')} ${t('lastPay')}: ${fd(lastPay.x.date)}</span>`:''}${p.note?`<span>${esc(p.note)}</span>`:''}</div>
+  </div>
+  <div class="pmain">
+    ${p.type==='customer'?`<button class="btn acc" onclick="newDraft('sale');D.party='${id}';go('sale')">${ic('receipt')} ${t('newBill')}</button><button class="btn green" onclick="quickPay('${id}','in')">${ic('in')} ${t('payIn')}</button>`
+     :`<button class="btn acc" onclick="newDraft('purchase');D.party='${id}';go('purchase')">${ic('truck')} ${t('purchase')}</button><button class="btn red" onclick="quickPay('${id}','out')">${ic('out')} ${t('payOut')}</button>`}
+  </div>
+  <div class="acts">
+    ${p.phone?`<a class="act c3" href="tel:${esc(p.phone)}" style="text-decoration:none"><span class="ico">${ic('phone')}</span>${t('call')}</a>`:''}
+    <button class="act c3" onclick="sendHisab('${id}')"><span class="ico">${ic('message')}</span>${t('statement')}</button>
+    ${b>0.5?`<button class="act c4" onclick="remind('${id}')"><span class="ico">${ic('bell')}</span>${t('reminder')}</button>`:''}
+    <button class="act c2" onclick="printLedger('${id}')"><span class="ico">${ic('printer')}</span>${t('printLedger')}</button>
+    <button class="act c5" onclick="partyPhoto('${id}')"><span class="ico">${ic('camera')}</span>${t('addPhoto')}</button>
   </div>
   <div class="card"><h3>${t('ledger')}</h3>${rows.length||p.opening?`<table class="led"><tr><th>${t('date')}</th><th>${t('item')}</th><th class="r">${t('debit')}</th><th class="r">${t('credit')}</th><th class="r">${t('runBal')}</th><th></th></tr>
    ${rows.map(r=>`<tr><td class="muted nowrap c1">${fd(r.x.date)}${tmOf(r.x)?`<div class="tm">🕒 ${tmOf(r.x)}</div>`:''}</td><td class="c2">${txLabel(r.x)}${r.x.bill?' #'+r.x.bill:''}<div class="lines">${ledgerDetail(r.x)}</div>${r.x.photos?.length?`<div class="thumbs">${thumbs(r.x.photos,null,1)}</div>`:''}</td>
@@ -1385,7 +1435,7 @@ function reports(){
   </div>
   <div class="card"><h3>${t('productWise')}</h3>${soldTable(sales)}<div class="hint">${t('profitNote')}</div></div>
   ${S.settings.gstin || list.some(x=>x.gst) ? gstReport(list) : ''}
-  <div class="card"><h3>${t('topUdhaar')}</h3>${topDues(15)}</div>`;
+  <div class="sec"><h3>${t('topUdhaar')}</h3></div><div class="tl">${topDues(15)}</div>`;
 }
 function gstReport(list){
   const sum = type => { const by = {}, hsn = {}; let n = 0;

@@ -229,8 +229,8 @@ function askChoice(title, body, btns){
 }
 function cloudPill(){
   if(!Cloud.configured()) return '';
-  const st = Cloud.state, m = {off:['☁️',''], out:['☁️',t('login')], idle:['☁️','✓'], syncing:['☁️','…'], error:['☁️','!'], offline:['☁️','✕']}[st] || ['☁️',''];
-  return `<button class="cloudpill ${st}" onclick="go('account')" title="${t('cloudTitle')}">${m[0]} ${m[1]}</button>`;
+  const st = Cloud.state;
+  return `<button class="cloudpill ibtn ${st}" onclick="go('account')" title="${st==='out'?t('login'):t('cloudTitle')}" aria-label="${t('cloudTitle')}">${ic(st==='offline'?'wifioff':'cloud')}<span class="dot"></span></button>`;
 }
 function paintCloud(){ document.querySelectorAll('.cloudpill').forEach(el => el.outerHTML = cloudPill()); const a = $('#acctbox'); if(a) a.innerHTML = accountBody(); }
 window.addEventListener('online', () => { if(document.body.classList.contains('gate')) render(); });
